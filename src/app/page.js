@@ -19,7 +19,8 @@ export default function Home() {
   const [studyTime, setStudyTime] = useState(25);
   const [breakTime, setBreakTime] = useState(5);
   const [cycles, setCycles] = useState(4);
-
+  // modo noche falta que afecte otras partes ademas del timer
+  const [darkMode, setDarkMode] = useState(false);
   return (
     <main className="min-h-screen bg-white text-black flex flex-col p-8 font-sans relative">
       {/* Top Header */}
@@ -71,6 +72,8 @@ export default function Home() {
           setBreakTime={setBreakTime}
           cycles={cycles}
           setCycles={setCycles}
+          darkMode={darkMode}
+          setDarkMode={setDarkMode}
         />
       )}
 
