@@ -20,6 +20,15 @@ const OPENCODE_PALETTE = [
   "#808080", // Gris neutral
 ];
 
+/**
+ * Panel lateral de métricas de estudio que consume datos desde la API interna (`useMetas`)
+ * para mostrar el total acumulado, el mapa de calor anual (`StudyHeatmap`) y el gráfico
+ * de barras apiladas de las últimas 2 semanas (incluyendo "Estudio general").
+ *
+ * @param {object} props Propiedades del componente.
+ * @param {Function} props.onClose Callback para cerrar el panel lateral.
+ * @returns {JSX.Element} Panel lateral de telemetría y estadísticas.
+ */
 export default function MetricsSidebar({ onClose }) {
   const [hoveredDay, setHoveredDay] = useState(null);
   const [hoveredSubject, setHoveredSubject] = useState(null);

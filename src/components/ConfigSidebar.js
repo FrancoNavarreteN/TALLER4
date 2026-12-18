@@ -3,6 +3,21 @@
 import { useState, useEffect, useCallback } from "react";
 import { CloseIcon, MinusIcon, PlusIcon } from "./icons/Icons";
 
+/**
+ * Panel lateral para personalizar las duraciones del temporizador Pomodoro
+ * (tiempo de estudio, tiempo de descanso y número de ciclos por sesión).
+ * Los cambios se persisten en el backend a través de `PUT /api/config`.
+ *
+ * @param {object} props Propiedades del componente.
+ * @param {Function} props.onClose Callback para cerrar el panel lateral.
+ * @param {number|string} props.studyTime Minutos de estudio configurados (rango válido 1–180).
+ * @param {Function} props.setStudyTime Actualiza el tiempo de estudio.
+ * @param {number|string} props.breakTime Minutos de descanso corto configurados (rango válido 1–60).
+ * @param {Function} props.setBreakTime Actualiza el tiempo de descanso.
+ * @param {number|string} props.cycles Cantidad de ciclos por sesión (rango válido 1–12).
+ * @param {Function} props.setCycles Actualiza el número de ciclos.
+ * @returns {JSX.Element} Panel lateral de configuración.
+ */
 export default function ConfigSidebar({ 
   onClose,
   studyTime,

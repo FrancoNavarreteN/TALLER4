@@ -9,7 +9,7 @@ import { ArrowLeftIcon } from "../../components/icons/Icons";
 
 export default function MetasPage() {
   const router = useRouter();
-  const { goals, generalGoal, addGoal, updateGoal, deleteGoal, logHours, undoToday } = useMetas();
+  const { goals, generalGoal, loading, error: metasError, addGoal, updateGoal, deleteGoal, logHours, undoToday } = useMetas();
 
   // Regresar al temporizador principal al presionar Escape
   useEffect(() => {
@@ -35,7 +35,7 @@ export default function MetasPage() {
   // Pestañas de filtro
   const [activeTab, setActiveTab] = useState("todas"); // "todas" | "activa" | "completada" | "vencida"
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const hours = parseFloat(goalHours);
 
@@ -46,11 +46,15 @@ export default function MetasPage() {
     if (hours > 1000) return setError("Las horas objetivo no pueden superar las 1.000 horas.");
     if (deadline && deadline < dayKey()) return setError("La fecha límite no puede ser anterior a hoy.");
 
-    addGoal({ name, goalHours: hours, deadline });
-    setName("");
-    setGoalHours("");
-    setDeadline("");
-    setError("");
+    try {
+      await addGoal({ name, goalHours: hours, deadline });
+      setName("");
+      setGoalHours("");
+      setDeadline("");
+      setError("");
+    } catch (err) {
+      setError(err.message || "Error al guardar la meta en la API.");
+    }
   };
 
   // Suma total de las horas registradas en todas las metas y estudio general hoy
@@ -93,6 +97,15 @@ export default function MetasPage() {
           <h1 className="text-2xl font-semibold text-zinc-900">Metas de estudio</h1>
           <p className="text-xs text-zinc-500 mt-0.5">Planifica tus objetivos de horas y lleva registro de tu progreso</p>
         </div>
+
+        {metasError && (
+          <div role="alert" className="border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+            <strong>Conexión con API / Google Sheets pendiente:</strong> {metasError}
+          </div>
+        )}
+        {loading && (
+          <p className="text-xs text-zinc-500 font-mono">Sincronizando metas con Google Sheets...</p>
+        )}
 
         {/* Formulario de nueva meta */}
         <form onSubmit={handleSubmit} className="border border-zinc-200 p-5 sm:p-6 flex flex-col gap-4 bg-zinc-50/40 shadow-xs">

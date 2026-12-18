@@ -1,63 +1,93 @@
 "use client";
 
-// Aclaracion: Codigo hecho en parte con ayuda de Claude, con el objetivo de probar el localStorage y el uso de metas //
+import { useSyncExternalStore, useMemo, useCallback, useEffect } from "react";
 
-import { useSyncExternalStore, useMemo, useCallback } from "react";
-
-const KEY = "pomodoro.metas.v1";
 const listeners = new Set();
 
-// Suscripción a cambios en localStorage para mantener sincronizado el estado de las metas //
-function subscribe(callback) {
-  listeners.add(callback);
-  const onStorage = (e) => {
-    if (e.key === KEY) callback();
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(callback);
-    window.removeEventListener("storage", onStorage);
-  };
-}
+let storeState = {
+  goals: [],
+  logs: [],
+  loading: true,
+  error: null,
+  initialized: false,
+};
 
-// Funciones para obtener y parsear los datos de metas desde localStorage //
-function getSnapshot() {
-  try {
-    return localStorage.getItem(KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
+let inflightFetch = null;
 
-// Esta función es para el renderizado del lado del servidor, donde no hay acceso a localStorage //
-function getServerSnapshot() {
-  return "";
-}
-
-// Funciones para parsear y escribir los datos de metas en localStorage //
-function parse(raw) {
-  if (!raw) return { goals: [], logs: [] };
-  try {
-    const data = JSON.parse(raw);
-    return {
-      goals: Array.isArray(data.goals) ? data.goals : [],
-      logs: Array.isArray(data.logs) ? data.logs : [],
-    };
-  } catch {
-    return { goals: [], logs: [] };
-  }
-}
-
-function write(data) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(data));
-  } catch (err) {
-    console.error("No se pudo guardar en localStorage:", err);
-  }
+function notify() {
   listeners.forEach((l) => l());
 }
 
-// Funciones auxiliares para manejar fechas y horas en el contexto de metas //
+function setStoreState(partial) {
+  storeState = { ...storeState, ...partial };
+  notify();
+}
+
+function subscribe(callback) {
+  listeners.add(callback);
+  return () => listeners.delete(callback);
+}
+
+function getSnapshot() {
+  return storeState;
+}
+
+const SERVER_SNAPSHOT = {
+  goals: [],
+  logs: [],
+  loading: true,
+  error: null,
+  initialized: false,
+};
+
+function getServerSnapshot() {
+  return SERVER_SNAPSHOT;
+}
+
+/**
+ * Consulta `GET /api/goals` en la API interna y actualiza el estado compartido del cliente.
+ *
+ * @param {boolean} [force=false] Si es true, fuerza una nueva consulta aunque ya exista una inicialización previa.
+ * @returns {Promise<void>}
+ * @throws {Error} Propaga o almacena en estado cualquier error de red o respuesta no exitosa del servidor.
+ */
+export async function refreshMetasFromApi(force = false) {
+  if (inflightFetch && !force) return inflightFetch;
+
+  inflightFetch = (async () => {
+    try {
+      const res = await fetch("/api/goals", { cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Error al cargar metas desde el servidor.");
+      }
+      setStoreState({
+        goals: Array.isArray(data.goals) ? data.goals : [],
+        logs: Array.isArray(data.logs) ? data.logs : [],
+        loading: false,
+        error: null,
+        initialized: true,
+      });
+    } catch (err) {
+      setStoreState({
+        loading: false,
+        error: err.message || "No se pudo conectar con la API interna.",
+        initialized: true,
+      });
+    } finally {
+      inflightFetch = null;
+    }
+  })();
+
+  return inflightFetch;
+}
+
+/**
+ * Obtiene la clave de fecha local en formato `YYYY-MM-DD`.
+ *
+ * @param {Date} [date=new Date()] Fecha a formatear.
+ * @returns {string} Cadena de fecha en formato `YYYY-MM-DD`.
+ */
 export function dayKey(date = new Date()) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -70,11 +100,23 @@ function keyToDate(key) {
   return new Date(y, m - 1, d);
 }
 
+/**
+ * Calcula la diferencia entera en días entre dos claves de fecha `YYYY-MM-DD`.
+ *
+ * @param {string} fromKey Fecha inicial (`YYYY-MM-DD`).
+ * @param {string} toKey Fecha final (`YYYY-MM-DD`).
+ * @returns {number} Cantidad de días entre ambas fechas.
+ */
 export function daysBetween(fromKey, toKey) {
   return Math.round((keyToDate(toKey) - keyToDate(fromKey)) / 86400000);
 }
 
-// Función que devuelve los últimos N días hasta hoy
+/**
+ * Genera la lista de los últimos `n` días calendario hasta hoy.
+ *
+ * @param {number} [n=7] Número de días hacia atrás a generar.
+ * @returns {Array<{ key: string, label: string, date: Date }>} Arreglo ordenado cronológicamente.
+ */
 export function lastDays(n = 7) {
   const out = [];
   const today = new Date();
@@ -89,11 +131,14 @@ export function lastDays(n = 7) {
   return out;
 }
 
-// Función que calcula los 7 días de la semana actual (de Lunes a Domingo)
+/**
+ * Calcula los 7 días de la semana calendario actual (Lunes a Domingo) y su etiqueta de rango.
+ *
+ * @param {Date} [baseDate=new Date()] Fecha de referencia.
+ * @returns {{ days: Array<object>, rangeLabel: string }} Días de la semana y etiqueta legible.
+ */
 export function currentWeekDates(baseDate = new Date()) {
   const date = new Date(baseDate);
-  // Domingo = 0, Lunes = 1 ... Sábado = 6.
-  // Transformamos para que Lunes = 0 ... Domingo = 6.
   const dayOfWeek = (date.getDay() + 6) % 7;
 
   const monday = new Date(date);
@@ -129,7 +174,12 @@ export function currentWeekDates(baseDate = new Date()) {
   return { days, rangeLabel };
 }
 
-// Formato compacto de tiempo estilo OpenCode / GitHub (ej. "1h 15m", "25m", "2h", "0h")
+/**
+ * Formatea una cantidad decimal de horas en formato compacto legible (ej. `"1h 15m"`, `"25m"`, `"0h"`).
+ *
+ * @param {number|null|undefined} h Cantidad de horas a formatear.
+ * @returns {string} Representación legible del tiempo.
+ */
 export function formatHours(h) {
   if (h === null || h === undefined || isNaN(h)) return "0h";
   const num = Number(h);
@@ -144,82 +194,104 @@ export function formatHours(h) {
   return `${hours}h ${minutes}m`;
 }
 
-// Hook personalizado para manejar el estado de metas
+/**
+ * Hook de React para consumir y mutar metas y horas de estudio a través de la API interna.
+ *
+ * @returns {{
+ *   goals: Array<object>,
+ *   generalGoal: object,
+ *   loading: boolean,
+ *   error: string|null,
+ *   addGoal: Function,
+ *   updateGoal: Function,
+ *   deleteGoal: Function,
+ *   logHours: Function,
+ *   undoToday: Function,
+ *   refresh: Function
+ * }} Estado y acciones sincronizadas con el backend.
+ */
 export function useMetas() {
-  const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const data = useMemo(() => parse(raw), [raw]);
+  const data = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const addGoal = useCallback(({ name, goalHours, deadline }) => {
-    const current = parse(getSnapshot());
+  useEffect(() => {
+    if (!data.initialized) {
+      refreshMetasFromApi();
+    }
+  }, [data.initialized]);
+
+  const addGoal = useCallback(async ({ name, goalHours, deadline }) => {
     const cleanHours = Math.min(1000, Math.max(0.5, Number(goalHours) || 0.5));
-    const goal = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      name: name.trim(),
-      goalHours: cleanHours,
-      created: new Date().toISOString(),
-      deadline: deadline || null,
-    };
-    write({ ...current, goals: [goal, ...current.goals] });
-  }, []);
-
-  const updateGoal = useCallback((goalId, updates) => {
-    const current = parse(getSnapshot());
-    write({
-      ...current,
-      goals: current.goals.map((g) => {
-        if (String(g.id) !== String(goalId)) return g;
-        const cleanHours = updates.goalHours !== undefined
-          ? Math.min(1000, Math.max(0.5, Number(updates.goalHours) || 0.5))
-          : g.goalHours;
-        return {
-          ...g,
-          name: updates.name ? updates.name.trim() : g.name,
-          goalHours: cleanHours,
-          deadline: updates.deadline !== undefined ? (updates.deadline || null) : g.deadline,
-        };
+    const res = await fetch("/api/goals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: name.trim(),
+        goalHours: cleanHours,
+        deadline: deadline || null,
       }),
     });
+    const payload = await res.json();
+    if (!res.ok) {
+      throw new Error(payload.error || "Error al crear meta.");
+    }
+    await refreshMetasFromApi(true);
+    return payload.goal;
   }, []);
 
-  const deleteGoal = useCallback((goalId) => {
-    const current = parse(getSnapshot());
-    write({
-      goals: current.goals.filter((g) => String(g.id) !== String(goalId)),
-      // Preservar las horas ya estudiadas transfiriéndolas a 'general' para no perder el historial
-      logs: current.logs.map((l) => (String(l.goalId) === String(goalId) ? { ...l, goalId: "general" } : l)),
+  const updateGoal = useCallback(async (goalId, updates) => {
+    const res = await fetch(`/api/goals/${encodeURIComponent(goalId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
     });
+    const payload = await res.json();
+    if (!res.ok) {
+      throw new Error(payload.error || "Error al actualizar meta.");
+    }
+    await refreshMetasFromApi(true);
+    return payload.goal;
   }, []);
 
-  const logHours = useCallback((goalId, hours, date = dayKey()) => {
+  const deleteGoal = useCallback(async (goalId) => {
+    const res = await fetch(`/api/goals/${encodeURIComponent(goalId)}`, {
+      method: "DELETE",
+    });
+    const payload = await res.json();
+    if (!res.ok) {
+      throw new Error(payload.error || "Error al eliminar meta.");
+    }
+    await refreshMetasFromApi(true);
+  }, []);
+
+  const logHours = useCallback(async (goalId, hours, date = dayKey()) => {
     const value = Number(hours);
     if (!Number.isFinite(value) || value <= 0) return;
-    // Límite realista: máximo 24 horas por día
-    const safeValue = Math.min(24, Math.max(0.01, Math.round(value * 100) / 100));
-    const current = parse(getSnapshot());
-    const existing = current.logs.find((l) => String(l.goalId) === String(goalId) && l.date === date);
-    const currentDayHours = existing ? existing.hours : 0;
-    
-    // No permitir superar 24 horas en un solo día
-    const allowedToAdd = Math.max(0, 24 - currentDayHours);
-    if (allowedToAdd <= 0) return;
-    const actualValue = Math.min(safeValue, allowedToAdd);
 
-    const logs = existing
-      ? current.logs.map((l) => (l === existing ? { ...l, hours: l.hours + actualValue } : l))
-      : [...current.logs, { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, goalId: String(goalId), date, hours: actualValue }];
-    write({ ...current, logs });
-  }, []);
-
-  const undoToday = useCallback((goalId) => {
-    const current = parse(getSnapshot());
-    const today = dayKey();
-    write({
-      ...current,
-      logs: current.logs.filter((l) => !(String(l.goalId) === String(goalId) && l.date === today)),
+    const res = await fetch("/api/study-logs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ goalId: String(goalId), hours: value, date }),
     });
+    const payload = await res.json();
+    if (!res.ok) {
+      throw new Error(payload.error || "Error al registrar horas.");
+    }
+    await refreshMetasFromApi(true);
   }, []);
 
-  // Metas con su progreso calculado (incluyendo la semana actual)
+  const undoToday = useCallback(async (goalId) => {
+    const today = dayKey();
+    const res = await fetch(
+      `/api/study-logs?goalId=${encodeURIComponent(goalId)}&date=${encodeURIComponent(today)}`,
+      { method: "DELETE" }
+    );
+    const payload = await res.json();
+    if (!res.ok) {
+      throw new Error(payload.error || "Error al deshacer registros de hoy.");
+    }
+    await refreshMetasFromApi(true);
+  }, []);
+
   const { goals, generalGoal } = useMemo(() => {
     const today = dayKey();
     const { days: weekDays } = currentWeekDates();
@@ -248,7 +320,6 @@ export function useMetas() {
       };
     });
 
-    // Sesiones de estudio general / libre (sin meta vinculada)
     const generalLogs = data.logs.filter((l) => String(l.goalId) === "general");
     const generalDoneHours = generalLogs.reduce((sum, l) => sum + l.hours, 0);
     const generalByDay = {};
@@ -272,7 +343,18 @@ export function useMetas() {
     };
 
     return { goals: computedGoals, generalGoal: computedGeneral };
-  }, [data]);
+  }, [data.goals, data.logs]);
 
-  return { goals, generalGoal, addGoal, updateGoal, deleteGoal, logHours, undoToday };
+  return {
+    goals,
+    generalGoal,
+    loading: data.loading,
+    error: data.error,
+    addGoal,
+    updateGoal,
+    deleteGoal,
+    logHours,
+    undoToday,
+    refresh: () => refreshMetasFromApi(true),
+  };
 }

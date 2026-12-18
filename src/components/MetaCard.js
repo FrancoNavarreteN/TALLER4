@@ -39,6 +39,19 @@ const STATE_LABEL = {
 };
 
 // Componente para mostrar la información de una meta individual //
+/**
+ * Tarjeta individual de una meta de estudio. Permite visualizar progreso, gráfico semanal,
+ * iniciar sesión vinculada, registrar horas manuales (máximo 24 h diarias), editar inline,
+ * deshacer registros de hoy y eliminar la meta (bloqueado si está en una sesión activa).
+ *
+ * @param {object} props Propiedades del componente.
+ * @param {object} props.goal Objeto meta con progreso calculado (`doneHours`, `byDay`, `todayHours`, `weekHours`, `state`).
+ * @param {Function} props.onLog Callback asíncrono `(goalId, hours) => Promise<void>` para registrar horas en la API.
+ * @param {Function} props.onUndoToday Callback asíncrono `(goalId) => Promise<void>` para deshacer horas de hoy.
+ * @param {Function} props.onDelete Callback asíncrono `(goalId) => Promise<void>` para eliminar la meta.
+ * @param {Function} props.onUpdate Callback asíncrono `(goalId, updates) => Promise<void>` para actualizar la meta.
+ * @returns {JSX.Element} Tarjeta interactiva de la meta.
+ */
 export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate }) {
   const [hours, setHours] = useState("");
   const [logError, setLogError] = useState("");
@@ -89,7 +102,7 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
   const maxDay = Math.max(1, ...days.map((d) => goal.byDay[d.key] || 0));
 
   // Función para manejar el registro de horas manual //
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const value = parseFloat(hours);
     if (!value || isNaN(value) || value <= 0) return;
@@ -106,13 +119,17 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
       setLogError(`Supera 24h hoy (ya tienes ${formatHours(currentToday)}).`);
       return;
     }
-    setLogError("");
-    onLog(goal.id, value);
-    setHours("");
+    try {
+      setLogError("");
+      await onLog(goal.id, value);
+      setHours("");
+    } catch (err) {
+      setLogError(err.message || "Error al registrar horas.");
+    }
   };
 
   // Función para guardar cambios de edición
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e.preventDefault();
     const parsedHours = parseFloat(editHours);
     if (!editName.trim()) {
@@ -136,15 +153,19 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
       return;
     }
 
-    if (onUpdate) {
-      onUpdate(goal.id, {
-        name: editName,
-        goalHours: parsedHours,
-        deadline: editDeadline || null,
-      });
+    try {
+      if (onUpdate) {
+        await onUpdate(goal.id, {
+          name: editName,
+          goalHours: parsedHours,
+          deadline: editDeadline || null,
+        });
+      }
+      setEditError("");
+      setIsEditing(false);
+    } catch (err) {
+      setEditError(err.message || "Error al guardar cambios.");
     }
-    setEditError("");
-    setIsEditing(false);
   };
 
   return (

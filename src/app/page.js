@@ -1,72 +1,52 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useSyncExternalStore, Suspense } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import PomodoroTimer from "../components/PomodoroTimer";
 import ConfigSidebar from "../components/ConfigSidebar";
 import MetricsSidebar from "../components/MetricsSidebar";
 import { useMetas, formatHours } from "../lib/metas";
+import { logFrontendAction } from "../lib/logger";
 import { ChartIcon, TargetIcon, SettingsIcon, GoalIcon } from "../components/icons/Icons";
 
-const CONFIG_KEY = "pomodoro.config.v1";
-const configListeners = new Set();
-
-function subscribeConfig(callback) {
-  configListeners.add(callback);
-  const onStorage = (e) => {
-    if (e.key === CONFIG_KEY) callback();
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    configListeners.delete(callback);
-    window.removeEventListener("storage", onStorage);
-  };
-}
-
-function getConfigSnapshot() {
-  try {
-    return localStorage.getItem(CONFIG_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function getServerConfigSnapshot() {
-  return "";
-}
-
+/**
+ * Hook para leer y actualizar la configuración del temporizador a través de `/api/config`.
+ *
+ * @returns {{ config: { studyTime: number, breakTime: number, cycles: number }, updateConfig: Function }}
+ */
 function useConfig() {
-  const raw = useSyncExternalStore(subscribeConfig, getConfigSnapshot, getServerConfigSnapshot);
-  const config = useMemo(() => {
-    if (!raw) return { studyTime: 25, breakTime: 5, cycles: 4 };
-    try {
-      const parsed = JSON.parse(raw);
-      return {
-        studyTime: parsed.studyTime ?? 25,
-        breakTime: parsed.breakTime ?? 5,
-        cycles: parsed.cycles ?? 4,
-      };
-    } catch {
-      return { studyTime: 25, breakTime: 5, cycles: 4 };
-    }
-  }, [raw]);
+  const [config, setConfig] = useState({ studyTime: 25, breakTime: 5, cycles: 4 });
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/config", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && !data.error) {
+          setConfig({
+            studyTime: data.studyTime ?? 25,
+            breakTime: data.breakTime ?? 5,
+            cycles: data.cycles ?? 4,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const updateConfig = useCallback((updated) => {
-    try {
-      const currentRaw = getConfigSnapshot();
-      let base = { studyTime: 25, breakTime: 5, cycles: 4 };
-      if (currentRaw) {
-        try {
-          base = JSON.parse(currentRaw);
-        } catch {}
-      }
-      const next = { ...base, ...updated };
-      localStorage.setItem(CONFIG_KEY, JSON.stringify(next));
-    } catch (err) {
-      console.error("Error al guardar configuración:", err);
-    }
-    configListeners.forEach((l) => l());
+    setConfig((prev) => {
+      const next = { ...prev, ...updated };
+      fetch("/api/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(next),
+      }).catch((err) => console.error("Error al guardar configuración en API:", err));
+      return next;
+    });
   }, []);
 
   return { config, updateConfig };
@@ -103,7 +83,7 @@ function HomeContent() {
   // Metas y vinculación de sesión
   const searchParams = useSearchParams();
   const metaId = searchParams.get("meta");
-  const { goals, logHours } = useMetas();
+  const { goals, logHours, error: metasError } = useMetas();
   const activeGoal = goals.find((g) => String(g.id) === String(metaId));
 
   // Opción A: Ajuste inteligente de sesión si a la meta le queda menos tiempo que el bloque
@@ -119,17 +99,21 @@ function HomeContent() {
   // Notificación de horas registradas
   const [loggedNotice, setLoggedNotice] = useState(null);
 
-  const handleStudyCompleted = useCallback((minutes) => {
+  const handleStudyCompleted = useCallback(async (minutes) => {
     const hours = minutes / 60;
     const currentActive = goals.find((g) => String(g.id) === String(metaId));
-    if (currentActive) {
-      logHours(currentActive.id, hours);
-      setLoggedNotice(`¡Genial! Se registraron ${formatHours(hours)} en "${currentActive.name}".`);
+    try {
+      if (currentActive) {
+        await logHours(currentActive.id, hours);
+        setLoggedNotice(`¡Genial! Se registraron ${formatHours(hours)} en "${currentActive.name}".`);
+      } else {
+        // Si no se asignó meta o la meta fue eliminada, se resguardan las horas en Estudio General
+        await logHours("general", hours);
+        setLoggedNotice(`¡Genial! Se registraron ${formatHours(hours)} en Estudio general.`);
+      }
       setTimeout(() => setLoggedNotice(null), 6000);
-    } else {
-      // Si no se asignó meta o la meta fue eliminada, se resguardan las horas en Estudio General
-      logHours("general", hours);
-      setLoggedNotice(`¡Genial! Se registraron ${formatHours(hours)} en Estudio general.`);
+    } catch (err) {
+      setLoggedNotice(`Error al guardar horas: ${err.message}`);
       setTimeout(() => setLoggedNotice(null), 6000);
     }
   }, [goals, metaId, logHours]);
@@ -142,7 +126,10 @@ function HomeContent() {
         <div className="flex items-center gap-2 sm:gap-2.5">
           <button 
             onClick={() => {
-              if (!isTimerActive) setShowMetrics(true);
+              if (!isTimerActive) {
+                logFrontendAction("OPEN_METRICS", "ui");
+                setShowMetrics(true);
+              }
             }}
             disabled={isTimerActive}
             className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
@@ -179,7 +166,10 @@ function HomeContent() {
 
         <button 
           onClick={() => {
-            if (!isTimerActive) setShowConfig(true);
+            if (!isTimerActive) {
+              logFrontendAction("OPEN_CONFIG", "ui");
+              setShowConfig(true);
+            }
           }}
           disabled={isTimerActive}
           className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
@@ -196,6 +186,11 @@ function HomeContent() {
 
       {/* Main Content Area */}
       <section className="flex-grow flex flex-col items-center justify-center w-full my-8 max-w-4xl mx-auto">
+        {metasError && (
+          <div role="alert" className="mb-4 border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-900 max-w-xl text-center">
+            <strong>Conexión con API / Google Sheets pendiente:</strong> {metasError}
+          </div>
+        )}
         {/* Indicador de Meta Vinculada o Selector rápido */}
         {activeGoal ? (
           <div className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 border border-zinc-200 px-4 py-1.5 bg-zinc-50 text-xs text-zinc-700">
@@ -215,6 +210,7 @@ function HomeContent() {
             ) : (
               <Link
                 href="/"
+                onClick={() => logFrontendAction("UNLINK_GOAL", `goal:${activeGoal.id}`, { name: activeGoal.name })}
                 className="text-[11px] font-medium text-zinc-500 hover:text-zinc-900 ml-1 transition-colors duration-75"
                 title="Desvincular meta para esta sesión"
               >
@@ -231,6 +227,7 @@ function HomeContent() {
                 disabled={isTimerActive}
                 onChange={(e) => {
                   if (e.target.value) {
+                    logFrontendAction("SELECT_GOAL", `goal:${e.target.value}`);
                     router.push(`/?meta=${e.target.value}`);
                   }
                 }}

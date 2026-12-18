@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { PlayIcon, PauseIcon, RotateCcwIcon, TrophyIcon, SkipForwardIcon, GoalIcon, CloseIcon } from "./icons/Icons";
+import { logFrontendAction } from "../lib/logger";
 
 const SESSION_STORAGE_KEY = "pomodoro.timer.session.v1";
 
@@ -95,6 +96,20 @@ const sendNotification = (title, body) => {
   }
 };
 
+/**
+ * Temporizador Pomodoro interactivo con soporte de ciclos, descanso largo,
+ * persistencia temporal de sesión en `localStorage`, alertas sonoras vía Web Audio API,
+ * notificaciones del navegador y registro de eventos hacia la API interna (`POST /api/logs`).
+ *
+ * @param {object} props Propiedades del componente.
+ * @param {number} [props.studyTime=25] Duración en minutos del bloque de estudio.
+ * @param {number} [props.breakTime=5] Duración en minutos del descanso corto.
+ * @param {number} [props.cycles=4] Cantidad de ciclos de estudio antes del descanso largo.
+ * @param {Function} [props.onActiveChange] Callback que recibe `true`/`false` cuando la sesión se activa o reinicia.
+ * @param {Function} [props.onStudyCompleted] Callback asíncrono invocado con los minutos completados para registrarlos en la API.
+ * @param {object|null} [props.activeGoal] Meta actualmente vinculada a la sesión.
+ * @returns {JSX.Element} Interfaz del temporizador y modales de finalización/guardado parcial.
+ */
 export default function PomodoroTimer({ 
   studyTime = 25, 
   breakTime = 5, 
@@ -281,6 +296,11 @@ export default function PomodoroTimer({
     requestNotificationPermission();
     endTimeRef.current = Date.now() + timeLeft * 1000;
     setIsRunning(true);
+    logFrontendAction("TIMER_START", "timer", {
+      mode,
+      currentCycle,
+      goalId: activeGoal ? activeGoal.id : "general",
+    });
   };
 
   const toggleTimer = () => {
@@ -288,9 +308,11 @@ export default function PomodoroTimer({
     if (isRunning) {
       setIsRunning(false);
       endTimeRef.current = null;
+      logFrontendAction("TIMER_PAUSE", "timer", { mode, currentCycle, timeLeft });
     } else {
       endTimeRef.current = Date.now() + timeLeft * 1000;
       setIsRunning(true);
+      logFrontendAction("TIMER_RESUME", "timer", { mode, currentCycle, timeLeft });
     }
   };
 
@@ -323,6 +345,7 @@ export default function PomodoroTimer({
     setShowPartialSaveModal(false);
     setShowCompletionModal(false); // Cierra completamente el modal de felicitaciones
     localStorage.removeItem(SESSION_STORAGE_KEY);
+    logFrontendAction("TIMER_RESET", "timer");
   }, [safeStudyTime]);
 
   // Cerrar modales con la tecla Escape
@@ -351,6 +374,7 @@ export default function PomodoroTimer({
   // Saltar fase manualmente (Skip)
   const handleSkipPhase = () => {
     unlockAudioContext();
+    logFrontendAction("TIMER_SKIP", "timer", { mode, currentCycle, timeLeft });
     if (mode === "Estudio") {
       const elapsedSeconds = (safeStudyTime * 60) - timeLeft;
       const elapsedMinutes = Math.floor(elapsedSeconds / 60);
