@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import TagInput from "./TagInput";
 import { dayKey, daysBetween, formatHours, lastDays } from "../lib/metas";
 
 
@@ -13,9 +14,10 @@ const STATE_LABEL = {
 };
 
 // Componente para mostrar la información de una meta individual //
-export default function MetaCard({ goal, onLog, onUndoToday, onDelete }) {
+export default function MetaCard({ goal, allTags = [], onLog, onUndoToday, onDelete, onUpdateTags }) {
   const [hours, setHours] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editingTags, setEditingTags] = useState(false);
 
   const today = dayKey();
   const pct = Math.min(100, Math.round((goal.doneHours / goal.goalHours) * 100));
@@ -30,7 +32,7 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete }) {
     )} h por día`;
   }
 
-  // Avance de los últimos 7 días //
+  //El avance de los últimos 7 días //
   const days = lastDays(7);
   const maxDay = Math.max(1, ...days.map((d) => goal.byDay[d.key] || 0));
 
@@ -67,6 +69,38 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete }) {
           {STATE_LABEL[goal.state]}
         </span>
       </div>
+
+      {/* Etiquetas de la meta */}
+      {editingTags ? (
+        <div className="flex flex-col gap-2">
+          <TagInput
+            id={`tags-${goal.id}`}
+            value={goal.tags}
+            onChange={(next) => onUpdateTags(goal.id, next)}
+            suggestions={allTags}
+          />
+          <button
+            onClick={() => setEditingTags(false)}
+            className="self-start text-sm underline cursor-pointer hover:opacity-60"
+          >
+            Listo
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          {goal.tags.map((tag) => (
+            <span key={tag} className="border-2 border-black rounded-full px-3 text-sm font-semibold">
+              {tag}
+            </span>
+          ))}
+          <button
+            onClick={() => setEditingTags(true)}
+            className="text-sm underline cursor-pointer hover:opacity-60"
+          >
+            {goal.tags.length === 0 ? "+ Agregar etiquetas" : "Editar etiquetas"}
+          </button>
+        </div>
+      )}
 
       {/* Barra de progreso */}
       <div className="flex flex-col gap-1.5">
