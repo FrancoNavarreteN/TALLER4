@@ -68,17 +68,17 @@ export default function MetasPage() {
   });
 
   return (
-    <main className="min-h-screen bg-white text-black flex flex-col p-8 font-sans">
+    <main className="min-h-screen bg-white text-black flex flex-col p-4 sm:p-8 font-sans">
       {/* Header */}
-      <header className="flex justify-between items-center w-full mb-8">
+      <header className="flex justify-between items-center gap-2 w-full mb-6 sm:mb-8">
         <Link
           href="/"
-          className="border-2 border-black rounded-full px-6 py-2 text-xl hover:bg-gray-100 transition-colors"
+          className="border-2 border-black rounded-full px-3 sm:px-6 py-1.5 sm:py-2 text-sm sm:text-xl whitespace-nowrap hover:bg-gray-100 transition-colors"
         >
           ← Volver
         </Link>
-        <h1 className="text-3xl font-bold">Metas</h1>
-        <div className="border-2 border-black rounded-full px-6 py-2 text-xl font-mono" title="Horas registradas hoy">
+        <h1 className="text-xl sm:text-3xl font-bold">Metas</h1>
+        <div className="border-2 border-black rounded-full px-3 sm:px-6 py-1.5 sm:py-2 text-sm sm:text-xl font-mono whitespace-nowrap" title="Horas registradas hoy">
           Hoy: {formatHours(todayTotal)} h
         </div>
       </header>

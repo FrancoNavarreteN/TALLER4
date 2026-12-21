@@ -42,7 +42,7 @@ export default function TagInput({ value, onChange, suggestions = [], placeholde
               type="button"
               onClick={() => remove(tag)}
               aria-label={`Quitar etiqueta ${tag}`}
-              className="w-5 h-5 rounded-full flex items-center justify-center leading-none cursor-pointer hover:bg-black hover:text-white transition-colors"
+              className="w-6 h-6 rounded-full flex items-center justify-center leading-none cursor-pointer hover:bg-black hover:text-white transition-colors"
             >
               ×
             </button>
