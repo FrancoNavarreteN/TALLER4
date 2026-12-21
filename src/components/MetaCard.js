@@ -81,7 +81,7 @@ export default function MetaCard({ goal, allTags = [], onLog, onUndoToday, onDel
           />
           <button
             onClick={() => setEditingTags(false)}
-            className="self-start text-sm underline cursor-pointer hover:opacity-60"
+            className="self-start text-sm py-2 underline cursor-pointer hover:opacity-60"
           >
             Listo
           </button>
@@ -95,7 +95,7 @@ export default function MetaCard({ goal, allTags = [], onLog, onUndoToday, onDel
           ))}
           <button
             onClick={() => setEditingTags(true)}
-            className="text-sm underline cursor-pointer hover:opacity-60"
+            className="text-sm py-2 underline cursor-pointer hover:opacity-60"
           >
             {goal.tags.length === 0 ? "+ Agregar etiquetas" : "Editar etiquetas"}
           </button>
@@ -193,7 +193,7 @@ export default function MetaCard({ goal, allTags = [], onLog, onUndoToday, onDel
           {goal.todayHours > 0 && (
             <button
               onClick={() => onUndoToday(goal.id)}
-              className="underline cursor-pointer hover:opacity-60"
+              className="py-2 underline cursor-pointer hover:opacity-60"
             >
               Deshacer hoy
             </button>
@@ -202,13 +202,13 @@ export default function MetaCard({ goal, allTags = [], onLog, onUndoToday, onDel
             <span className="flex items-center gap-2">
               <button
                 onClick={() => onDelete(goal.id)}
-                className="underline font-bold cursor-pointer hover:opacity-60"
+                className="py-2 underline font-bold cursor-pointer hover:opacity-60"
               >
                 Sí, eliminar
               </button>
               <button
                 onClick={() => setConfirmDelete(false)}
-                className="underline cursor-pointer hover:opacity-60"
+                className="py-2 underline cursor-pointer hover:opacity-60"
               >
                 Cancelar
               </button>
@@ -216,7 +216,7 @@ export default function MetaCard({ goal, allTags = [], onLog, onUndoToday, onDel
           ) : (
             <button
               onClick={() => setConfirmDelete(true)}
-              className="underline cursor-pointer hover:opacity-60"
+              className="py-2 underline cursor-pointer hover:opacity-60"
             >
               Eliminar
             </button>
