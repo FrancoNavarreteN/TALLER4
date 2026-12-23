@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useSyncExternalStore, useMemo } from "react";
 import Link from "next/link";
+import TagInput from "./TagInput";
 import { dayKey, daysBetween, formatHours, currentWeekDates } from "../lib/metas";
 import { PlayIcon, TrashIcon, UndoIcon, EditIcon, CheckIcon, LockIcon } from "./icons/Icons";
 
@@ -31,32 +32,32 @@ function useActiveSessionGoalId() {
   }, [raw]);
 }
 
-// Etiquetas de estado para las metas //
 const STATE_LABEL = {
   activa: "En curso",
   completada: "¡Completada!",
   vencida: "Plazo vencido",
 };
 
-// Componente para mostrar la información de una meta individual //
 /**
- * Tarjeta individual de una meta de estudio. Permite visualizar progreso, gráfico semanal,
+ * Tarjeta individual de una meta de estudio. Permite visualizar progreso, etiquetas, gráfico semanal,
  * iniciar sesión vinculada, registrar horas manuales (máximo 24 h diarias), editar inline,
  * deshacer registros de hoy y eliminar la meta (bloqueado si está en una sesión activa).
- *
- * @param {object} props Propiedades del componente.
- * @param {object} props.goal Objeto meta con progreso calculado (`doneHours`, `byDay`, `todayHours`, `weekHours`, `state`).
- * @param {Function} props.onLog Callback asíncrono `(goalId, hours) => Promise<void>` para registrar horas en la API.
- * @param {Function} props.onUndoToday Callback asíncrono `(goalId) => Promise<void>` para deshacer horas de hoy.
- * @param {Function} props.onDelete Callback asíncrono `(goalId) => Promise<void>` para eliminar la meta.
- * @param {Function} props.onUpdate Callback asíncrono `(goalId, updates) => Promise<void>` para actualizar la meta.
- * @returns {JSX.Element} Tarjeta interactiva de la meta.
  */
-export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate }) {
+export default function MetaCard({
+  goal,
+  allTags = [],
+  onLog,
+  onUndoToday,
+  onDelete,
+  onUpdate,
+  onUpdateTags,
+}) {
   const [hours, setHours] = useState("");
   const [logError, setLogError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmUndo, setConfirmUndo] = useState(false);
+  const [editingTags, setEditingTags] = useState(false);
+  const [tagError, setTagError] = useState("");
 
   // Estado de edición
   const [isEditing, setIsEditing] = useState(false);
@@ -71,24 +72,27 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
 
   // Salir de edición o confirmación con la tecla Escape
   useEffect(() => {
-    if (!isEditing && !confirmDelete && !confirmUndo) return;
+    if (!isEditing && !confirmDelete && !confirmUndo && !editingTags) return;
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         e.stopPropagation();
         setIsEditing(false);
         setConfirmDelete(false);
         setConfirmUndo(false);
+        setEditingTags(false);
+        setTagError("");
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isEditing, confirmDelete, confirmUndo]);
+  }, [isEditing, confirmDelete, confirmUndo, editingTags]);
 
   const today = dayKey();
   const pct = Math.min(100, Math.round((goal.doneHours / goal.goalHours) * 100));
   const remaining = Math.max(0, goal.goalHours - goal.doneHours);
- 
-  // Ritmo sugerido si hay fecha límite //
+  const tags = Array.isArray(goal.tags) ? goal.tags : [];
+
+  // Ritmo sugerido si hay fecha límite
   let paceText = null;
   if (goal.deadline && goal.state === "activa") {
     const daysLeft = Math.max(1, daysBetween(today, goal.deadline) + 1);
@@ -99,9 +103,8 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
 
   // Días de la semana actual (Lunes a Domingo)
   const { days, rangeLabel } = currentWeekDates();
-  const maxDay = Math.max(1, ...days.map((d) => goal.byDay[d.key] || 0));
+  const maxDay = Math.max(1, ...days.map((d) => goal.byDay?.[d.key] || 0));
 
-  // Función para manejar el registro de horas manual //
   const submit = async (e) => {
     e.preventDefault();
     const value = parseFloat(hours);
@@ -128,7 +131,6 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
     }
   };
 
-  // Función para guardar cambios de edición
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     const parsedHours = parseFloat(editHours);
@@ -168,9 +170,18 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
     }
   };
 
+  const handleTagsChange = async (nextTags) => {
+    if (!onUpdateTags) return;
+    try {
+      setTagError("");
+      await onUpdateTags(goal.id, nextTags);
+    } catch (err) {
+      setTagError(err.message || "Error al actualizar etiquetas.");
+    }
+  };
+
   return (
     <article className="border border-zinc-200 p-5 sm:p-6 flex flex-col gap-4 bg-white shadow-xs hover:border-zinc-300 transition-colors duration-75">
-      {/* Modo Edición */}
       {isEditing ? (
         <form onSubmit={handleSaveEdit} className="flex flex-col gap-3">
           <div className="flex justify-between items-center border-b border-zinc-100 pb-2">
@@ -188,7 +199,9 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">Nombre</label>
+            <label className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">
+              Nombre
+            </label>
             <input
               type="text"
               value={editName}
@@ -201,7 +214,8 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
           <div className="flex gap-3 flex-wrap">
             <div className="flex flex-col gap-1 flex-1 min-w-32">
               <label className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">
-                Horas objetivo <span className="text-zinc-400 font-normal lowercase">(0.5 a 1.000 h)</span>
+                Horas objetivo{" "}
+                <span className="text-zinc-400 font-normal lowercase">(0.5 a 1.000 h)</span>
               </label>
               <input
                 type="number"
@@ -228,7 +242,7 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
                   setEditHours(val);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "e" || e.key === "E" || e.key === "+" || e.key === "-") {
+                  if (["e", "E", "+", "-"].includes(e.key)) {
                     e.preventDefault();
                   }
                 }}
@@ -237,7 +251,9 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
               />
             </div>
             <div className="flex flex-col gap-1 flex-1 min-w-32">
-              <label className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">Fecha límite</label>
+              <label className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">
+                Fecha límite
+              </label>
               <input
                 type="date"
                 min={dayKey()}
@@ -248,9 +264,7 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
             </div>
           </div>
 
-          {editError && (
-            <p className="text-xs text-red-600">{editError}</p>
-          )}
+          {editError && <p className="text-xs text-red-600">{editError}</p>}
 
           <div className="flex gap-2 mt-2">
             <button
@@ -276,14 +290,19 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
           {/* Título y estado */}
           <div className="flex justify-between items-start gap-3">
             <div>
-              <h3 className="text-base sm:text-lg font-semibold text-zinc-900 break-words">{goal.name}</h3>
+              <h3 className="text-base sm:text-lg font-semibold text-zinc-900 break-words">
+                {goal.name}
+              </h3>
               <p className="text-xs text-zinc-500 mt-0.5">
                 {goal.deadline
-                  ? `Fecha límite: ${new Date(goal.deadline + "T00:00:00").toLocaleDateString("es-CL", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}`
+                  ? `Fecha límite: ${new Date(goal.deadline + "T00:00:00").toLocaleDateString(
+                      "es-CL",
+                      {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      }
+                    )}`
                   : "Sin fecha límite establecida"}
               </p>
             </div>
@@ -300,11 +319,57 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
             </span>
           </div>
 
+          {/* Etiquetas */}
+          {editingTags ? (
+            <div className="flex flex-col gap-2">
+              <TagInput
+                id={`tags-${goal.id}`}
+                value={tags}
+                onChange={handleTagsChange}
+                suggestions={allTags}
+              />
+              {tagError && <p className="text-xs text-red-600">{tagError}</p>}
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingTags(false);
+                  setTagError("");
+                }}
+                className="self-start text-xs underline text-zinc-700 hover:text-zinc-900 cursor-pointer"
+              >
+                Listo
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700"
+                >
+                  {tag}
+                </span>
+              ))}
+              {onUpdateTags && (
+                <button
+                  type="button"
+                  onClick={() => setEditingTags(true)}
+                  className="text-xs underline text-zinc-500 hover:text-zinc-900 cursor-pointer"
+                >
+                  {tags.length === 0 ? "+ Agregar etiquetas" : "Editar etiquetas"}
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Barra de progreso general */}
           <div className="flex flex-col gap-1.5">
             <div className="flex justify-between text-xs font-mono text-zinc-600">
               <span>
-                <strong className="text-zinc-900 font-semibold">{formatHours(goal.doneHours)}</strong> / {formatHours(goal.goalHours)}
+                <strong className="text-zinc-900 font-semibold">
+                  {formatHours(goal.doneHours)}
+                </strong>{" "}
+                / {formatHours(goal.goalHours)}
               </span>
               <span className="font-semibold text-zinc-900">{pct}%</span>
             </div>
@@ -316,14 +381,21 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
               aria-valuemax={100}
               aria-label={`Progreso de ${goal.name}`}
             >
-              <div className="h-full bg-[#51a2ff] transition-[width] duration-300" style={{ width: `${pct}%` }} />
+              <div
+                className="h-full bg-[#51a2ff] transition-[width] duration-300"
+                style={{ width: `${pct}%` }}
+              />
             </div>
             {paceText && <p className="text-xs text-zinc-600">{paceText}</p>}
             {goal.state === "activa" && !paceText && (
-              <p className="text-xs text-zinc-500">Faltan {formatHours(remaining)} para completar</p>
+              <p className="text-xs text-zinc-500">
+                Faltan {formatHours(remaining)} para completar
+              </p>
             )}
             {goal.state === "vencida" && (
-              <p className="text-xs text-red-600 font-medium">Plazo finalizado. Faltaron {formatHours(remaining)}.</p>
+              <p className="text-xs text-red-600 font-medium">
+                Plazo finalizado. Faltaron {formatHours(remaining)}.
+              </p>
             )}
           </div>
 
@@ -335,15 +407,20 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
                 <span className="text-[11px] text-zinc-400 font-mono">({rangeLabel})</span>
               </div>
               <div className="flex items-center gap-2.5 text-xs font-mono text-zinc-600">
-                <span>Semana: <strong className="text-zinc-900">{formatHours(goal.weekHours || 0)}</strong></span>
+                <span>
+                  Semana:{" "}
+                  <strong className="text-zinc-900">{formatHours(goal.weekHours || 0)}</strong>
+                </span>
                 <span className="text-zinc-300">|</span>
-                <span>Hoy: <strong className="text-zinc-900">{formatHours(goal.todayHours)}</strong></span>
+                <span>
+                  Hoy: <strong className="text-zinc-900">{formatHours(goal.todayHours)}</strong>
+                </span>
               </div>
             </div>
 
             <div className="flex items-end gap-1.5 h-12 pt-2">
               {days.map((d) => {
-                const h = goal.byDay[d.key] || 0;
+                const h = goal.byDay?.[d.key] || 0;
                 return (
                   <div
                     key={d.key}
@@ -367,7 +444,6 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
               })}
             </div>
 
-            {/* Etiquetas de Lunes a Domingo */}
             <div className="flex gap-1.5 text-[10px] font-mono mt-0.5">
               {days.map((d) => (
                 <span
@@ -438,7 +514,7 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
                     setHours(val);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === "e" || e.key === "E" || e.key === "+" || e.key === "-") {
+                    if (["e", "E", "+", "-"].includes(e.key)) {
                       e.preventDefault();
                     }
                   }}
@@ -472,10 +548,12 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
                 <span>Editar</span>
               </button>
 
-              {goal.todayHours > 0 && (
-                confirmUndo ? (
+              {goal.todayHours > 0 &&
+                (confirmUndo ? (
                   <span className="flex items-center gap-1.5 text-xs">
-                    <span className="text-zinc-600">¿Borrar {formatHours(goal.todayHours)}?</span>
+                    <span className="text-zinc-600">
+                      ¿Borrar {formatHours(goal.todayHours)}?
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
@@ -504,8 +582,7 @@ export default function MetaCard({ goal, onLog, onUndoToday, onDelete, onUpdate 
                     <UndoIcon className="w-3.5 h-3.5" />
                     <span>Deshacer hoy</span>
                   </button>
-                )
-              )}
+                ))}
 
               {isGoalInActiveSession ? (
                 <span

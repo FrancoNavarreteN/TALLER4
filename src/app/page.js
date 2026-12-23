@@ -57,7 +57,7 @@ function HomeContent() {
   const [showConfig, setShowConfig] = useState(false);
   const [showMetrics, setShowMetrics] = useState(false);
   const [isTimerActive, setIsTimerActive] = useState(false);
-  
+
   // Configuración sincronizada y persistente
   const { config, updateConfig } = useConfig();
   const studyTime = config.studyTime;
@@ -124,7 +124,7 @@ function HomeContent() {
       <header className="max-w-4xl mx-auto w-full flex justify-between items-center pb-2">
         {/* Botones de navegación agrupados a la izquierda (bloqueados durante sesión de pomodoro) */}
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <button 
+          <button
             onClick={() => {
               if (!isTimerActive) {
                 logFrontendAction("OPEN_METRICS", "ui");
@@ -133,8 +133,8 @@ function HomeContent() {
             }}
             disabled={isTimerActive}
             className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
-              isTimerActive 
-                ? "opacity-40 cursor-not-allowed text-zinc-400 border-zinc-100" 
+              isTimerActive
+                ? "opacity-40 cursor-not-allowed text-zinc-400 border-zinc-100"
                 : "cursor-pointer text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
             }`}
             title={isTimerActive ? "Bloqueado mientras el bloque de pomodoro está en curso" : "Ver métricas de estudio"}
@@ -164,7 +164,7 @@ function HomeContent() {
           )}
         </div>
 
-        <button 
+        <button
           onClick={() => {
             if (!isTimerActive) {
               logFrontendAction("OPEN_CONFIG", "ui");
@@ -173,8 +173,8 @@ function HomeContent() {
           }}
           disabled={isTimerActive}
           className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
-            isTimerActive 
-              ? "opacity-40 cursor-not-allowed text-zinc-400 border-zinc-100" 
+            isTimerActive
+              ? "opacity-40 cursor-not-allowed text-zinc-400 border-zinc-100"
               : "cursor-pointer text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
           }`}
           title={isTimerActive ? "Bloqueado mientras el bloque de pomodoro está en curso" : "Configurar duraciones"}
@@ -201,7 +201,7 @@ function HomeContent() {
               ({formatHours(activeGoal.doneHours)} / {formatHours(activeGoal.goalHours)})
             </span>
             {isTimerActive ? (
-              <span 
+              <span
                 className="text-[11px] font-medium text-zinc-400 ml-1 cursor-not-allowed"
                 title="No puedes desvincular la meta mientras el bloque está en curso"
               >
@@ -296,10 +296,10 @@ function HomeContent() {
           </div>
         )}
 
-        <PomodoroTimer 
-          studyTime={effectiveStudyTime} 
-          breakTime={breakTime} 
-          cycles={effectiveCycles} 
+        <PomodoroTimer
+          studyTime={effectiveStudyTime}
+          breakTime={breakTime}
+          cycles={effectiveCycles}
           onActiveChange={handleActiveChange}
           onStudyCompleted={handleStudyCompleted}
           activeGoal={activeGoal}
@@ -308,7 +308,7 @@ function HomeContent() {
 
       {/* Configuration Sidebar */}
       {showConfig && (
-        <ConfigSidebar 
+        <ConfigSidebar
           onClose={() => setShowConfig(false)}
           studyTime={studyTime}
           setStudyTime={handleSetStudyTime}
@@ -321,8 +321,8 @@ function HomeContent() {
 
       {/* Metrics Sidebar */}
       {showMetrics && (
-        <MetricsSidebar 
-          onClose={() => setShowMetrics(false)} 
+        <MetricsSidebar
+          onClose={() => setShowMetrics(false)}
         />
       )}
     </main>

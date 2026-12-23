@@ -194,6 +194,30 @@ export function formatHours(h) {
   return `${hours}h ${minutes}m`;
 }
 
+// Etiquetas: limpia una lista de textos (sin # inicial, sin espacios repetidos, máx. 20 caracteres),
+// elimina repetidas ignorando mayúsculas y respeta el máximo permitido por meta.
+export const MAX_TAGS = 5;
+export const MAX_TAG_LENGTH = 20;
+
+export function normalizeTags(list, max = MAX_TAGS) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const tag = String(raw)
+      .replace(/^#+/, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, MAX_TAG_LENGTH)
+      .trim();
+    const key = tag.toLowerCase();
+    if (!tag || seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
 /**
  * Hook de React para consumir y mutar metas y horas de estudio a través de la API interna.
  *
@@ -207,6 +231,7 @@ export function formatHours(h) {
  *   deleteGoal: Function,
  *   logHours: Function,
  *   undoToday: Function,
+ *   updateTags: Function,
  *   refresh: Function
  * }} Estado y acciones sincronizadas con el backend.
  */
@@ -219,7 +244,7 @@ export function useMetas() {
     }
   }, [data.initialized]);
 
-  const addGoal = useCallback(async ({ name, goalHours, deadline }) => {
+  const addGoal = useCallback(async ({ name, goalHours, deadline, tags = [] }) => {
     const cleanHours = Math.min(1000, Math.max(0.5, Number(goalHours) || 0.5));
     const res = await fetch("/api/goals", {
       method: "POST",
@@ -228,6 +253,7 @@ export function useMetas() {
         name: name.trim(),
         goalHours: cleanHours,
         deadline: deadline || null,
+        tags: normalizeTags(tags),
       }),
     });
     const payload = await res.json();
@@ -292,6 +318,13 @@ export function useMetas() {
     await refreshMetasFromApi(true);
   }, []);
 
+  const updateTags = useCallback(
+    async (goalId, tags) => {
+      return updateGoal(goalId, { tags: normalizeTags(tags) });
+    },
+    [updateGoal]
+  );
+
   const { goals, generalGoal } = useMemo(() => {
     const today = dayKey();
     const { days: weekDays } = currentWeekDates();
@@ -312,6 +345,7 @@ export function useMetas() {
       const overdue = !completed && goal.deadline && goal.deadline < today;
       return {
         ...goal,
+        tags: normalizeTags(goal.tags),
         doneHours,
         byDay,
         todayHours: byDay[today] || 0,
@@ -355,6 +389,7 @@ export function useMetas() {
     deleteGoal,
     logHours,
     undoToday,
+    updateTags,
     refresh: () => refreshMetasFromApi(true),
   };
 }

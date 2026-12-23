@@ -18,14 +18,14 @@ import { CloseIcon, MinusIcon, PlusIcon } from "./icons/Icons";
  * @param {Function} props.setCycles Actualiza el número de ciclos.
  * @returns {JSX.Element} Panel lateral de configuración.
  */
-export default function ConfigSidebar({ 
+export default function ConfigSidebar({
   onClose,
   studyTime,
   setStudyTime,
   breakTime,
   setBreakTime,
   cycles,
-  setCycles
+  setCycles,
 }) {
   const [isClosing, setIsClosing] = useState(false);
 
@@ -50,13 +50,13 @@ export default function ConfigSidebar({
   }, [handleClose]);
 
   return (
-    <div 
+    <div
       className={`fixed inset-0 z-50 flex justify-end bg-black/40 ${
         isClosing ? "animate-fade-out" : "animate-fade-in"
-      }`} 
+      }`}
       onClick={handleClose}
     >
-      <div 
+      <div
         className={`bg-white border-l border-zinc-200 w-full max-w-md h-full p-6 sm:p-8 flex flex-col justify-between overflow-y-auto rounded-none font-mono ${
           isClosing ? "animate-slide-out-right" : "animate-slide-in-right"
         }`}
@@ -70,9 +70,11 @@ export default function ConfigSidebar({
                 <span className="text-[#51a2ff]">#</span>
                 <span>Configuración.</span>
               </h2>
-              <p className="text-xs text-zinc-500 mt-0.5">Personaliza los intervalos de tu temporizador</p>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Personaliza los intervalos de tu temporizador
+              </p>
             </div>
-            <button 
+            <button
               onClick={handleClose}
               className="border border-zinc-200 p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 transition-colors duration-75 cursor-pointer rounded-none"
               aria-label="Cerrar configuración"
@@ -84,10 +86,12 @@ export default function ConfigSidebar({
           {/* 1. Duración de Estudio */}
           <div className="flex flex-col gap-2.5">
             <div className="flex justify-between items-center">
-              <label className="text-xs font-semibold text-zinc-700 tracking-wide">Tiempo de estudio</label>
+              <label className="text-xs font-semibold text-zinc-700 tracking-wide">
+                Tiempo de estudio
+              </label>
               <span className="text-xs font-mono text-zinc-500">{studyTime} min</span>
             </div>
-            
+
             {/* Presets rápidos */}
             <div className="grid grid-cols-4 gap-1.5 mb-1">
               {[15, 25, 45, 50].map((preset) => (
@@ -110,15 +114,15 @@ export default function ConfigSidebar({
             <div className="flex justify-between items-center border border-zinc-200 p-2.5 bg-zinc-50/50 rounded-none">
               <span className="text-xs font-medium text-zinc-600">Ajuste manual</span>
               <div className="flex items-center border border-zinc-200 bg-white px-2 py-1 rounded-none">
-                <button 
-                  onClick={() => setStudyTime(Math.max(1, (Number(studyTime) || 25) - 1))} 
+                <button
+                  onClick={() => setStudyTime(Math.max(1, (Number(studyTime) || 25) - 1))}
                   className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
                   type="button"
                   aria-label="Disminuir tiempo de estudio"
                 >
                   <MinusIcon className="w-3.5 h-3.5" />
                 </button>
-                <input 
+                <input
                   type="number"
                   min="1"
                   max="180"
@@ -137,8 +141,8 @@ export default function ConfigSidebar({
                   }}
                   className="font-mono text-sm font-semibold w-10 text-center bg-transparent focus:outline-none text-zinc-900 rounded-none"
                 />
-                <button 
-                  onClick={() => setStudyTime(Math.min(180, (Number(studyTime) || 25) + 1))} 
+                <button
+                  onClick={() => setStudyTime(Math.min(180, (Number(studyTime) || 25) + 1))}
                   className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
                   type="button"
                   aria-label="Aumentar tiempo de estudio"
@@ -152,7 +156,9 @@ export default function ConfigSidebar({
           {/* 2. Duración de Descanso */}
           <div className="flex flex-col gap-2.5">
             <div className="flex justify-between items-center">
-              <label className="text-xs font-semibold text-zinc-700 tracking-wide">Tiempo de descanso</label>
+              <label className="text-xs font-semibold text-zinc-700 tracking-wide">
+                Tiempo de descanso
+              </label>
               <span className="text-xs font-mono text-zinc-500">{breakTime} min</span>
             </div>
 
@@ -178,15 +184,15 @@ export default function ConfigSidebar({
             <div className="flex justify-between items-center border border-zinc-200 p-2.5 bg-zinc-50/50 rounded-none">
               <span className="text-xs font-medium text-zinc-600">Ajuste manual</span>
               <div className="flex items-center border border-zinc-200 bg-white px-2 py-1 rounded-none">
-                <button 
-                  onClick={() => setBreakTime(Math.max(1, (Number(breakTime) || 5) - 1))} 
+                <button
+                  onClick={() => setBreakTime(Math.max(1, (Number(breakTime) || 5) - 1))}
                   className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
                   type="button"
                   aria-label="Disminuir tiempo de descanso"
                 >
                   <MinusIcon className="w-3.5 h-3.5" />
                 </button>
-                <input 
+                <input
                   type="number"
                   min="1"
                   max="60"
@@ -205,8 +211,8 @@ export default function ConfigSidebar({
                   }}
                   className="font-mono text-sm font-semibold w-10 text-center bg-transparent focus:outline-none text-zinc-900 rounded-none"
                 />
-                <button 
-                  onClick={() => setBreakTime(Math.min(60, (Number(breakTime) || 5) + 1))} 
+                <button
+                  onClick={() => setBreakTime(Math.min(60, (Number(breakTime) || 5) + 1))}
                   className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
                   type="button"
                   aria-label="Aumentar tiempo de descanso"
@@ -220,7 +226,9 @@ export default function ConfigSidebar({
           {/* 3. Número de Ciclos */}
           <div className="flex flex-col gap-2.5">
             <div className="flex justify-between items-center">
-              <label className="text-xs font-semibold text-zinc-700 tracking-wide">Ciclos por sesión</label>
+              <label className="text-xs font-semibold text-zinc-700 tracking-wide">
+                Ciclos por sesión
+              </label>
               <span className="text-xs font-mono text-zinc-500">{cycles} ciclos</span>
             </div>
 
@@ -246,15 +254,15 @@ export default function ConfigSidebar({
             <div className="flex justify-between items-center border border-zinc-200 p-2.5 bg-zinc-50/50 rounded-none">
               <span className="text-xs font-medium text-zinc-600">Ajuste manual</span>
               <div className="flex items-center border border-zinc-200 bg-white px-2 py-1 rounded-none">
-                <button 
-                  onClick={() => setCycles(Math.max(1, (Number(cycles) || 4) - 1))} 
+                <button
+                  onClick={() => setCycles(Math.max(1, (Number(cycles) || 4) - 1))}
                   className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
                   type="button"
                   aria-label="Disminuir número de ciclos"
                 >
                   <MinusIcon className="w-3.5 h-3.5" />
                 </button>
-                <input 
+                <input
                   type="number"
                   min="1"
                   max="12"
@@ -273,8 +281,8 @@ export default function ConfigSidebar({
                   }}
                   className="font-mono text-sm font-semibold w-10 text-center bg-transparent focus:outline-none text-zinc-900 rounded-none"
                 />
-                <button 
-                  onClick={() => setCycles(Math.min(12, (Number(cycles) || 4) + 1))} 
+                <button
+                  onClick={() => setCycles(Math.min(12, (Number(cycles) || 4) + 1))}
                   className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
                   type="button"
                   aria-label="Aumentar número de ciclos"
@@ -287,14 +295,17 @@ export default function ConfigSidebar({
 
           {/* 4. Integración de Música */}
           <div className="flex flex-col gap-2 pt-2 border-t border-zinc-200">
-            <h3 className="text-xs font-semibold text-zinc-700 tracking-wide font-mono">Música</h3>
+            <h3 className="text-xs font-semibold text-zinc-700 tracking-wide font-mono">
+              Música
+            </h3>
             <div className="flex justify-between items-center border border-zinc-200 p-3 bg-zinc-50/50 rounded-none">
               <div className="flex flex-col">
-                <span className="text-xs font-medium text-zinc-800">Spotify / Apple Music</span>
-                
+                <span className="text-xs font-medium text-zinc-800">
+                  Spotify / Apple Music
+                </span>
               </div>
-              <button 
-                disabled 
+              <button
+                disabled
                 className="border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-400 cursor-not-allowed rounded-none"
               >
                 Conectar
