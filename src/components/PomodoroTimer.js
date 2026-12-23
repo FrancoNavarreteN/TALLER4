@@ -2,9 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { PlayIcon, PauseIcon, RotateCcwIcon, TrophyIcon, SkipForwardIcon, GoalIcon, CloseIcon } from "./icons/Icons";
-import { logFrontendAction } from "../lib/logger";
-
-const SESSION_STORAGE_KEY = "pomodoro.timer.session.v1";
+import { TIMER_KEY, currentUserId, newId } from "../lib/cuenta";
 
 // Helper puro fuera del componente para evitar TDZ y re-declaraciones
 function formatTime(seconds) {
@@ -98,15 +96,18 @@ const sendNotification = (title, body) => {
 
 /**
  * Temporizador Pomodoro interactivo con soporte de ciclos, descanso largo,
- * persistencia temporal de sesión en `localStorage`, alertas sonoras vía Web Audio API,
- * notificaciones del navegador y registro de eventos hacia la API interna (`POST /api/logs`).
+ * persistencia temporal de sesión en `localStorage`, alertas sonoras vía Web Audio API
+ * y notificaciones del navegador. Cada bloque de estudio tiene un `id` propio y se informa una sola
+ * vez con `onBlockEnd`, al completarse, saltarse o guardarse al reiniciar.
  */
 export default function PomodoroTimer({
   studyTime = 25,
   breakTime = 5,
   cycles = 4,
   onActiveChange,
-  onStudyCompleted,
+  onBlockEnd,
+  onRestoreGoal,
+  canSave = false,
   activeGoal,
 }) {
   const safeStudyTime = Number(studyTime) > 0 ? Number(studyTime) : 25;
@@ -123,73 +124,63 @@ export default function PomodoroTimer({
   const [showPartialSaveModal, setShowPartialSaveModal] = useState(false);
   const [partialMinutesToSave, setPartialMinutesToSave] = useState(0);
 
+  // Bloque de estudio en curso: { id, userId, goalId, startedAt, plannedSeconds } o null
+  const [block, setBlock] = useState(null);
+  const [isRestored, setIsRestored] = useState(false);
+
   const endTimeRef = useRef(null);
 
   // Restaurar sesión activa de localStorage al montar
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
-        const savedSession = localStorage.getItem(SESSION_STORAGE_KEY);
+        const savedSession = localStorage.getItem(TIMER_KEY);
         if (savedSession) {
           const data = JSON.parse(savedSession);
-          if (data.mode) setMode(data.mode);
-          if (data.currentCycle) setCurrentCycle(data.currentCycle);
-
-          if (data.isRunning && data.endTime) {
-            const remaining = Math.max(0, Math.ceil((data.endTime - Date.now()) / 1000));
-            if (remaining > 0) {
-              setTimeLeft(remaining);
-              endTimeRef.current = data.endTime;
-              setIsRunning(true);
-            } else {
-              setTimeLeft(0);
-            }
-          } else if (typeof data.timeLeft === "number") {
-            setTimeLeft(data.timeLeft);
+          setMode(data.mode);
+          setCurrentCycle(data.currentCycle);
+          setBlock(data.block);
+          setTimeLeft(data.timeLeft);
+          if (data.block?.goalId) onRestoreGoal?.(data.block.goalId);
+          if (data.isRunning) {
+            // Si ya venció, el bucle lo detecta y registra el bloque con su hora real de término
+            endTimeRef.current = data.endTime;
+            setIsRunning(true);
           }
         }
       } catch (e) {
         console.error("Error al restaurar sesión de temporizador:", e);
       }
+      setIsRestored(true);
     }, 0);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [onRestoreGoal]);
+
+  const isActive = isRunning || block !== null || currentCycle > 1 || mode !== "Estudio";
 
   // Guardar estado en caliente en localStorage cada vez que cambian variables clave
   useEffect(() => {
-    const isStandardFull =
-      mode === "Estudio" && timeLeft === safeStudyTime * 60 && currentCycle === 1 && !isRunning;
-
-    if (isStandardFull) {
-      localStorage.removeItem(SESSION_STORAGE_KEY);
-      return;
-    }
-
+    if (!isRestored) return; // no pisar lo guardado antes de leerlo
     try {
+      if (!isActive || showCompletionModal) {
+        localStorage.removeItem(TIMER_KEY);
+        return;
+      }
       localStorage.setItem(
-        SESSION_STORAGE_KEY,
+        TIMER_KEY,
         JSON.stringify({
           timeLeft,
           isRunning,
           mode,
           currentCycle,
+          block,
           endTime: endTimeRef.current,
-          timestamp: Date.now(),
-          activeGoalId: activeGoal ? String(activeGoal.id) : null,
+          activeGoalId: block ? block.goalId : activeGoal?.id ?? null,
         })
       );
     } catch {}
-  }, [timeLeft, isRunning, mode, currentCycle, safeStudyTime, activeGoal]);
-
-  const isSessionStarted =
-    (mode === "Estudio" && timeLeft < safeStudyTime * 60) ||
-    (mode === "Descanso" && timeLeft < safeBreakTime * 60) ||
-    (mode === "Descanso Largo" && timeLeft < safeLongBreakTime * 60) ||
-    currentCycle > 1 ||
-    mode !== "Estudio";
-
-  const isActive = isRunning || isSessionStarted;
+  }, [isRestored, isActive, showCompletionModal, timeLeft, isRunning, mode, currentCycle, block, activeGoal]);
 
   // Actualización si cambian las configuraciones y no hay sesión activa
   const [prevConfig, setPrevConfig] = useState({
@@ -231,16 +222,28 @@ export default function PomodoroTimer({
     };
   }, []);
 
+  // Informa el bloque en curso una sola vez y lo cierra
+  const endBlock = useCallback((kind, focusedSeconds, endedAt) => {
+    if (block && focusedSeconds >= 60) {
+      onBlockEnd?.({
+        id: block.id,
+        userId: block.userId,
+        goalId: block.goalId,
+        kind,
+        startedAt: block.startedAt,
+        endedAt,
+        focusedSeconds,
+      });
+    }
+    setBlock(null);
+  }, [block, onBlockEnd]);
+
   // Pasar a la siguiente fase
   const handleNextPhase = useCallback(() => {
     endTimeRef.current = null;
     setIsRunning(false);
 
     if (mode === "Estudio") {
-      if (onStudyCompleted) {
-        onStudyCompleted(safeStudyTime);
-      }
-
       if (currentCycle < safeCycles) {
         playSound("transition");
         sendNotification(
@@ -276,9 +279,9 @@ export default function PomodoroTimer({
       setMode("Estudio");
       setCurrentCycle(1);
       setTimeLeft(safeStudyTime * 60);
-      localStorage.removeItem(SESSION_STORAGE_KEY);
+      localStorage.removeItem(TIMER_KEY);
     }
-  }, [mode, currentCycle, safeCycles, safeStudyTime, safeBreakTime, onStudyCompleted]);
+  }, [mode, currentCycle, safeCycles, safeStudyTime, safeBreakTime]);
 
   // Bucle de temporizador
   useEffect(() => {
@@ -292,6 +295,7 @@ export default function PomodoroTimer({
 
         if (remaining === 0) {
           clearInterval(interval);
+          if (mode === "Estudio" && block) endBlock("completed", block.plannedSeconds, endTimeRef.current);
           handleNextPhase();
         }
       }, 250);
@@ -300,59 +304,61 @@ export default function PomodoroTimer({
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isRunning, handleNextPhase]);
+  }, [isRunning, mode, block, endBlock, handleNextPhase]);
+
+  const run = (seconds) => {
+    unlockAudioContext();
+    endTimeRef.current = Date.now() + seconds * 1000;
+    setIsRunning(true);
+  };
 
   const startTimer = () => {
-    unlockAudioContext();
     requestNotificationPermission();
-    endTimeRef.current = Date.now() + timeLeft * 1000;
-    setIsRunning(true);
-    logFrontendAction("TIMER_START", "timer", {
-      mode,
-      currentCycle,
-      goalId: activeGoal ? activeGoal.id : "general",
-    });
+    if (mode === "Estudio") {
+      setBlock({
+        id: newId(),
+        userId: currentUserId(),
+        goalId: activeGoal?.id ?? null,
+        startedAt: Date.now(),
+        plannedSeconds: timeLeft,
+      });
+    }
+    run(timeLeft);
   };
 
   const toggleTimer = () => {
-    unlockAudioContext();
     if (isRunning) {
+      unlockAudioContext();
       setIsRunning(false);
       endTimeRef.current = null;
-      logFrontendAction("TIMER_PAUSE", "timer", { mode, currentCycle, timeLeft });
     } else {
-      endTimeRef.current = Date.now() + timeLeft * 1000;
-      setIsRunning(true);
-      logFrontendAction("TIMER_RESUME", "timer", { mode, currentCycle, timeLeft });
+      run(timeLeft);
     }
   };
+
+  const elapsedSeconds = block ? block.plannedSeconds - timeLeft : 0;
 
   const executeFullReset = useCallback(() => {
     setIsRunning(false);
     endTimeRef.current = null;
+    setBlock(null);
     setMode("Estudio");
     setCurrentCycle(1);
     setTimeLeft(safeStudyTime * 60);
     setShowPartialSaveModal(false);
     setShowCompletionModal(false);
-    localStorage.removeItem(SESSION_STORAGE_KEY);
-    logFrontendAction("TIMER_RESET", "timer");
+    localStorage.removeItem(TIMER_KEY);
   }, [safeStudyTime]);
 
   // Reiniciar con verificación de tiempo parcial estudiado
   const handleResetRequest = () => {
     unlockAudioContext();
-    if (mode === "Estudio") {
-      const elapsedSeconds = safeStudyTime * 60 - timeLeft;
-      const elapsedMinutes = Math.floor(elapsedSeconds / 60);
-
-      if (elapsedMinutes >= 2 && activeGoal) {
-        setPartialMinutesToSave(elapsedMinutes);
-        setShowPartialSaveModal(true);
-        setIsRunning(false);
-        endTimeRef.current = null;
-        return;
-      }
+    if (canSave && elapsedSeconds >= 120) {
+      setPartialMinutesToSave(Math.floor(elapsedSeconds / 60));
+      setShowPartialSaveModal(true);
+      setIsRunning(false);
+      endTimeRef.current = null;
+      return;
     }
 
     executeFullReset();
@@ -375,23 +381,14 @@ export default function PomodoroTimer({
   }, [showPartialSaveModal, showCompletionModal, executeFullReset]);
 
   const handleSavePartialAndReset = () => {
-    if (onStudyCompleted && partialMinutesToSave > 0) {
-      onStudyCompleted(partialMinutesToSave);
-    }
+    endBlock("interrupted", elapsedSeconds, Date.now());
     executeFullReset();
   };
 
   // Saltar fase manualmente (Skip)
   const handleSkipPhase = () => {
     unlockAudioContext();
-    logFrontendAction("TIMER_SKIP", "timer", { mode, currentCycle, timeLeft });
-    if (mode === "Estudio") {
-      const elapsedSeconds = safeStudyTime * 60 - timeLeft;
-      const elapsedMinutes = Math.floor(elapsedSeconds / 60);
-      if (elapsedMinutes >= 1 && onStudyCompleted) {
-        onStudyCompleted(elapsedMinutes);
-      }
-    }
+    endBlock("interrupted", elapsedSeconds, Date.now());
     handleNextPhase();
   };
 
@@ -401,7 +398,7 @@ export default function PomodoroTimer({
     setMode("Descanso Largo");
     setCurrentCycle(safeCycles);
     setTimeLeft(safeLongBreakTime * 60);
-    startTimer();
+    run(safeLongBreakTime * 60);
   };
 
   const renderCycles = () => {
@@ -428,7 +425,7 @@ export default function PomodoroTimer({
 
   const totalTimeForMode =
     mode === "Estudio"
-      ? safeStudyTime * 60
+      ? block?.plannedSeconds ?? timeLeft
       : mode === "Descanso"
       ? safeBreakTime * 60
       : safeLongBreakTime * 60;
@@ -517,7 +514,7 @@ export default function PomodoroTimer({
                   : "Comenzar"}
               </span>
             </button>
-            {isSessionStarted && (
+            {isActive && (
               <button
                 onClick={handleResetRequest}
                 className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
@@ -595,8 +592,14 @@ export default function PomodoroTimer({
               <strong className="text-zinc-900 font-semibold">
                 {partialMinutesToSave} minutos
               </strong>{" "}
-              en este bloque para tu meta{" "}
-              <strong className="text-zinc-900 font-semibold">{activeGoal?.name}</strong>.
+              en este bloque
+              {activeGoal && (
+                <>
+                  {" "}para tu meta{" "}
+                  <strong className="text-zinc-900 font-semibold">{activeGoal.name}</strong>
+                </>
+              )}
+              .{" "}
               ¿Deseas registrarlos antes de reiniciar?
             </p>
             <div className="flex gap-2.5 w-full">

@@ -150,12 +150,12 @@ export default function MetasPage() {
             role="alert"
             className="border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900"
           >
-            <strong>Conexión con API / Google Sheets pendiente:</strong> {metasError}
+            <strong>No se pudieron cargar tus datos:</strong> {metasError}
           </div>
         )}
         {loading && (
           <p className="text-xs text-zinc-500 font-mono">
-            Sincronizando metas con Google Sheets...
+            Cargando tus metas...
           </p>
         )}
 
