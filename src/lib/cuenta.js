@@ -3,6 +3,17 @@ export const TIMER_KEY = "pomodoro.timer.session.v2";
 const USER_KEY = "pomodoro.user";
 const PENDING_KEY = "pomodoro.pending.v1";
 
+export const isDark = () => document.documentElement.dataset.theme === "dark";
+
+/** Cambia el modo noche y lo recuerda en este navegador. layout.js lo aplica al cargar. */
+export function setDark(dark) {
+  const theme = dark ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem("pomodoro.theme", theme);
+  } catch {}
+}
+
 export const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 
 export function currentUserId() {

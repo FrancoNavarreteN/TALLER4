@@ -435,7 +435,7 @@ export default function MetaCard({
                           : d.isFuture
                           ? "border border-dashed border-zinc-200 bg-zinc-50"
                           : "bg-zinc-100"
-                      } ${d.isToday ? "ring-1 ring-[#51a2ff] ring-offset-1" : ""}`}
+                      } ${d.isToday ? "ring-1 ring-[#51a2ff] ring-offset-1 ring-offset-white" : ""}`}
                       style={{
                         height: h > 0 ? `${Math.max(16, (h / maxDay) * 100)}%` : "3px",
                       }}

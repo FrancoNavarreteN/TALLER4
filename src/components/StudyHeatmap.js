@@ -12,15 +12,15 @@ function getHeatmapColorClass(hours, isFuture) {
     return "bg-zinc-100 border border-zinc-200/80 hover:border-zinc-400";
   }
   if (hours <= 1.0) {
-    return "bg-[#fecaca] border border-[#fca5a5] hover:border-[#f87171]"; // Nivel 1 (≤ 1h)
+    return "bg-heat-1 border border-heat-1-line hover:border-[#f87171]"; // Nivel 1 (≤ 1h)
   }
   if (hours <= 2.5) {
-    return "bg-[#f87171] border border-[#ef4444] hover:border-[#dc2626]"; // Nivel 2 (≤ 2.5h)
+    return "bg-heat-2 border border-heat-2-line hover:border-[#dc2626]"; // Nivel 2 (≤ 2.5h)
   }
   if (hours <= 4.0) {
-    return "bg-[#dc2626] border border-[#b91c1c] hover:border-[#991b1b]"; // Nivel 3 (≤ 4h)
+    return "bg-heat-3 border border-heat-3-line hover:border-[#991b1b]"; // Nivel 3 (≤ 4h)
   }
-  return "bg-[#991b1b] border border-[#7f1d1d] hover:border-[#450a0a]"; // Nivel 4 (> 4h)
+  return "bg-heat-4 border border-heat-4-line hover:border-[#450a0a]"; // Nivel 4 (> 4h)
 }
 
 function formatDateFull(date) {
@@ -246,7 +246,7 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
                     <span className="font-semibold text-zinc-900">
                       {formatDateFull(hoveredCell.date)}
                     </span>
-                    <span className="font-mono text-[#dc2626] font-semibold">
+                    <span className="font-mono text-red-600 font-semibold">
                       {formatHours(hoveredCell.hours)}
                     </span>
                   </div>
@@ -291,10 +291,10 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
         <div className="flex items-center gap-1.5">
           <span>Menos</span>
           <span className="w-2.5 h-2.5 bg-zinc-100 border border-zinc-200/80" title="0 horas" />
-          <span className="w-2.5 h-2.5 bg-[#fecaca] border border-[#fca5a5]" title="≤ 1 hora" />
-          <span className="w-2.5 h-2.5 bg-[#f87171] border border-[#ef4444]" title="≤ 2.5 horas" />
-          <span className="w-2.5 h-2.5 bg-[#dc2626] border border-[#b91c1c]" title="≤ 4 horas" />
-          <span className="w-2.5 h-2.5 bg-[#991b1b] border border-[#7f1d1d]" title="> 4 horas" />
+          <span className="w-2.5 h-2.5 bg-heat-1 border border-heat-1-line" title="≤ 1 hora" />
+          <span className="w-2.5 h-2.5 bg-heat-2 border border-heat-2-line" title="≤ 2.5 horas" />
+          <span className="w-2.5 h-2.5 bg-heat-3 border border-heat-3-line" title="≤ 4 horas" />
+          <span className="w-2.5 h-2.5 bg-heat-4 border border-heat-4-line" title="> 4 horas" />
           <span>Más</span>
         </div>
       </div>
