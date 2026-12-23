@@ -108,6 +108,7 @@ export default function PomodoroTimer({
   onActiveChange,
   onStudyCompleted,
   activeGoal,
+  darkMode
 }) {
   const safeStudyTime = Number(studyTime) > 0 ? Number(studyTime) : 25;
   const safeBreakTime = Number(breakTime) > 0 ? Number(breakTime) : 5;
@@ -179,7 +180,7 @@ export default function PomodoroTimer({
           activeGoalId: activeGoal ? String(activeGoal.id) : null,
         })
       );
-    } catch {}
+    } catch { }
   }, [timeLeft, isRunning, mode, currentCycle, safeStudyTime, activeGoal]);
 
   const isSessionStarted =
@@ -407,12 +408,18 @@ export default function PomodoroTimer({
   const renderCycles = () => {
     const cycleBars = [];
     for (let i = 1; i <= safeCycles; i++) {
-      let stateClass = "bg-zinc-200";
+      let stateClass = darkMode ? "bg-zinc-700" : "bg-zinc-200";
       if (i < currentCycle) {
-        stateClass = "bg-zinc-900";
+        stateClass = darkMode ? "bg-white" : "bg-zinc-900";
       } else if (i === currentCycle) {
         stateClass =
-          mode === "Estudio" && isRunning ? "bg-zinc-900 animate-pulse" : "bg-zinc-700";
+          mode === "Estudio" && isRunning
+            ? darkMode
+              ? "bg-white animate-pulse"
+              : "bg-zinc-900 animate-pulse"
+            : darkMode
+              ? "bg-zinc-400"
+              : "bg-zinc-700";
       }
 
       cycleBars.push(
@@ -430,8 +437,8 @@ export default function PomodoroTimer({
     mode === "Estudio"
       ? safeStudyTime * 60
       : mode === "Descanso"
-      ? safeBreakTime * 60
-      : safeLongBreakTime * 60;
+        ? safeBreakTime * 60
+        : safeLongBreakTime * 60;
 
   const isFullTime = timeLeft === totalTimeForMode;
 
@@ -458,7 +465,7 @@ export default function PomodoroTimer({
             stroke="currentColor"
             strokeWidth="4"
             fill="none"
-            className="text-zinc-100"
+            className={darkMode ? "text-zinc-800" : "text-zinc-100"}
           />
           <circle
             cx="150"
@@ -470,26 +477,30 @@ export default function PomodoroTimer({
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
             strokeLinecap="round"
-            className="text-zinc-900"
+            className={darkMode ? "text-white" : "text-zinc-900"}
           />
         </svg>
 
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 select-none">
-          <span className="text-[11px] sm:text-xs font-semibold tracking-widest uppercase text-zinc-600 mb-2">
+          <span className={`text-[11px] sm:text-xs font-semibold tracking-widest uppercase mb-2 
+          ${darkMode ? "text-zinc-400" : "text-zinc-600"}`}>
             {mode === "Estudio"
               ? `Estudio · ${currentCycle}/${safeCycles}`
               : mode === "Descanso"
-              ? `Descanso · ${currentCycle}/${safeCycles}`
-              : "Descanso Largo"}
+                ? `Descanso · ${currentCycle}/${safeCycles}`
+                : "Descanso Largo"}
           </span>
 
-          <span className="text-6xl sm:text-7xl md:text-8xl font-mono font-light tracking-tight text-zinc-900 tabular-nums">
+          <span className={`text-6xl sm:text-7xl md:text-8xl font-mono font-light tracking-tight tabular-nums 
+          ${darkMode ? "text-white" : "text-zinc-900"}`}>
             {formatTime(timeLeft)}
           </span>
 
           {activeGoal && (
             <span
-              className="text-xs text-zinc-600 mt-2 max-w-[180px] truncate"
+              className={`text-xs mt-2 max-w-[180px] truncate 
+                ${darkMode ? "text-zinc-400" : "text-zinc-600"
+                }`}
               title={activeGoal.name}
             >
               {activeGoal.name}
@@ -504,23 +515,23 @@ export default function PomodoroTimer({
           <>
             <button
               onClick={startTimer}
-              className="flex items-center gap-2 bg-zinc-900 text-white px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
+              className={`flex items-center gap-2 ${darkMode ? "bg-white text-zinc-900 border-white hover:bg-zinc-200" : "bg-zinc-900 text-white border-zinc-900 hover:bg-zinc-800"} px-5 py-2 text-xs sm:text-sm font-medium transition-colors duration-75 shadow-xs cursor-pointer`}
             >
               <PlayIcon className="w-4 h-4 fill-current" />
               <span>
                 {mode === "Descanso"
                   ? "Comenzar descanso"
                   : mode === "Descanso Largo"
-                  ? "Iniciar descanso largo"
-                  : currentCycle > 1
-                  ? "Continuar estudio"
-                  : "Comenzar"}
+                    ? "Iniciar descanso largo"
+                    : currentCycle > 1
+                      ? "Continuar estudio"
+                      : "Comenzar"}
               </span>
             </button>
             {isSessionStarted && (
               <button
                 onClick={handleResetRequest}
-                className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
+                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors duration-75 cursor-pointer ${darkMode ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white" : "border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"}`}
                 title="Reiniciar temporizador"
               >
                 <RotateCcwIcon className="w-4 h-4" />
@@ -532,14 +543,14 @@ export default function PomodoroTimer({
           <>
             <button
               onClick={toggleTimer}
-              className="flex items-center gap-2 bg-zinc-900 text-white px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
+              className={`flex items-center gap-2 ${darkMode ? "bg-white text-zinc-900 border-white hover:bg-zinc-200" : "bg-zinc-900 text-white border-zinc-900 hover:bg-zinc-800"} px-5 py-2 text-xs sm:text-sm font-medium transition-colors duration-75 shadow-xs cursor-pointer`}
             >
               <PauseIcon className="w-4 h-4 fill-current" />
               <span>Pausar</span>
             </button>
             <button
               onClick={handleSkipPhase}
-              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors duration-75 cursor-pointer ${darkMode ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white" : "border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"}`}
               title="Avanzar a la siguiente fase"
             >
               <SkipForwardIcon className="w-4 h-4" />
@@ -547,7 +558,7 @@ export default function PomodoroTimer({
             </button>
             <button
               onClick={handleResetRequest}
-              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors duration-75 cursor-pointer ${darkMode ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white" : "border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"}`}
               title="Reiniciar temporizador"
             >
               <RotateCcwIcon className="w-4 h-4" />
@@ -558,14 +569,15 @@ export default function PomodoroTimer({
           <>
             <button
               onClick={toggleTimer}
-              className="flex items-center gap-2 bg-zinc-900 text-white px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
+              className={`flex items-center gap-2 
+                ${darkMode ? "bg-white text-zinc-900 border-white hover:bg-zinc-200" : "bg-zinc-900 text-white border-zinc-900 hover:bg-zinc-800"} px-5 py-2 text-xs sm:text-sm font-medium transition-colors duration-75 shadow-xs cursor-pointer`}
             >
               <PlayIcon className="w-4 h-4 fill-current" />
               <span>Reanudar</span>
             </button>
             <button
               onClick={handleSkipPhase}
-              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors duration-75 cursor-pointer ${darkMode ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white" : "border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"}`}
               title="Avanzar a la siguiente fase"
             >
               <SkipForwardIcon className="w-4 h-4" />
@@ -573,7 +585,7 @@ export default function PomodoroTimer({
             </button>
             <button
               onClick={handleResetRequest}
-              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
+              className={`flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors duration-75 cursor-pointer ${darkMode ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white" : "border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"}`}
               title="Reiniciar temporizador"
             >
               <RotateCcwIcon className="w-4 h-4" />
@@ -586,29 +598,33 @@ export default function PomodoroTimer({
       {/* Modal de confirmación para guardar tiempo parcial al reiniciar */}
       {showPartialSaveModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white border border-zinc-200 p-6 max-w-sm w-full text-center flex flex-col items-center shadow-lg">
-            <h3 className="text-lg font-semibold text-zinc-900 mb-2">
+          <div className={`border p-6 max-w-sm w-full text-center flex flex-col items-center shadow-lg 
+          ${darkMode
+              ? "bg-zinc-900 border-zinc-700 text-white"
+              : "bg-white border-zinc-200 text-zinc-900"
+            }`}>
+            <h3 className={`text-lg font-semibold mb-2 ${darkMode ? "text-white" : "text-zinc-900"}`}>
               ¿Guardar tiempo estudiado?
             </h3>
-            <p className="text-sm text-zinc-600 mb-6">
+            <p className={`text-sm mb-6 ${darkMode ? "text-zinc-300" : "text-zinc-600"}`}>
               Estudiaste{" "}
-              <strong className="text-zinc-900 font-semibold">
+              <strong className={`font-semibold ${darkMode ? "text-white" : "text-zinc-900"}`}>
                 {partialMinutesToSave} minutos
               </strong>{" "}
               en este bloque para tu meta{" "}
-              <strong className="text-zinc-900 font-semibold">{activeGoal?.name}</strong>.
+              <strong className={`font-semibold ${darkMode ? "text-white" : "text-zinc-900"}`}>{activeGoal?.name}</strong>.
               ¿Deseas registrarlos antes de reiniciar?
             </p>
             <div className="flex gap-2.5 w-full">
               <button
                 onClick={handleSavePartialAndReset}
-                className="flex-1 bg-zinc-900 text-white py-2 font-medium text-xs sm:text-sm hover:bg-zinc-800 transition-colors cursor-pointer border border-zinc-900"
+                className={`flex-1 py-2 font-medium text-xs sm:text-sm transition-colors cursor-pointer border ${darkMode ? "bg-white text-zinc-900 border-white hover:bg-zinc-200" : "bg-zinc-900 text-white border-zinc-900 hover:bg-zinc-800"}`}
               >
                 Guardar y reiniciar
               </button>
               <button
                 onClick={executeFullReset}
-                className="flex-1 border border-zinc-200 text-zinc-600 py-2 font-medium text-xs sm:text-sm hover:bg-zinc-50 hover:text-zinc-900 transition-colors cursor-pointer"
+                className={`flex-1 py-2 font-medium text-xs sm:text-sm transition-colors cursor-pointer border ${darkMode ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white" : "border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"}`}
               >
                 Descartar
               </button>
@@ -624,35 +640,35 @@ export default function PomodoroTimer({
           onClick={executeFullReset}
         >
           <div
-            className="bg-white border border-zinc-200 p-6 sm:p-7 max-w-sm w-full text-center flex flex-col items-center shadow-lg relative"
+            className={`border p-6 sm:p-7 max-w-sm w-full text-center flex flex-col items-center shadow-lg relative ${darkMode ? "bg-zinc-900 border-zinc-700 text-white" : "bg-white border-zinc-200 text-zinc-900"}`}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={executeFullReset}
-              className="absolute top-4 right-4 text-zinc-400 hover:text-zinc-900 cursor-pointer p-1 transition-colors"
+              className={`absolute top-4 right-4 cursor-pointer p-1 transition-colors ${darkMode ? "text-zinc-400 hover:text-white" : "text-zinc-400 hover:text-zinc-900"}`}
               aria-label="Cerrar modal"
             >
               <CloseIcon className="w-4 h-4" />
             </button>
 
-            <div className="w-12 h-12 bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-800 mb-4">
+            <div className={`w-12 h-12 border flex items-center justify-center mb-4 ${darkMode ? "bg-zinc-800 border-zinc-700 text-white" : "bg-zinc-100 border-zinc-200 text-zinc-800"}`}>
               <TrophyIcon className="w-6 h-6" />
             </div>
 
-            <h3 className="text-xl font-semibold text-zinc-900 mb-1.5">¡Felicitaciones!</h3>
-            <p className="text-zinc-600 text-sm mb-4">
+            <h3 className={`text-xl font-semibold mb-1.5 ${darkMode ? "text-white" : "text-zinc-900"}`}>¡Felicitaciones!</h3>
+            <p className={`text-sm mb-4 ${darkMode ? "text-zinc-300" : "text-zinc-600"}`}>
               {safeCycles === 1
                 ? "Has completado tu ciclo de pomodoro con éxito."
                 : `Has completado tus ${safeCycles} ciclos de pomodoro con éxito.`}
             </p>
 
             {activeGoal && (
-              <p className="flex items-center justify-center gap-1.5 text-xs bg-zinc-50 border border-zinc-200 text-zinc-700 p-2.5 mb-5 text-center w-full">
-                <GoalIcon className="w-4 h-4 shrink-0 text-zinc-600" />
+              <p className={`flex items-center justify-center gap-1.5 text-xs border p-2.5 mb-5 text-center w-full ${darkMode ? "bg-zinc-800 border-zinc-700 text-zinc-300" : "bg-zinc-50 border-zinc-200 text-zinc-700"}`}>
+                <GoalIcon className={`w-4 h-4 shrink-0 ${darkMode ? "text-zinc-400" : "text-zinc-600"}`} />
                 <span>
                   Tiempo registrado en{" "}
-                  <strong className="text-zinc-900">{activeGoal.name}</strong>.
+                  <strong className={darkMode ? "text-white" : "text-zinc-900"}>{activeGoal.name}</strong>.
                 </span>
               </p>
             )}
@@ -660,13 +676,13 @@ export default function PomodoroTimer({
             <div className="flex flex-col gap-2 w-full">
               <button
                 onClick={startLongBreak}
-                className="w-full bg-zinc-900 text-white py-2.5 font-medium text-sm hover:bg-zinc-800 transition-colors cursor-pointer border border-zinc-900"
+                className={`w-full py-2.5 font-medium text-sm transition-colors cursor-pointer border ${darkMode ? "bg-white text-zinc-900 border-white hover:bg-zinc-200" : "bg-zinc-900 text-white border-zinc-900 hover:bg-zinc-800"}`}
               >
                 Tomar descanso largo ({safeLongBreakTime} min)
               </button>
               <button
                 onClick={executeFullReset}
-                className="w-full border border-zinc-200 text-zinc-600 py-2.5 font-medium text-sm hover:bg-zinc-50 hover:text-zinc-900 transition-colors cursor-pointer"
+                className={`w-full py-2.5 font-medium text-sm transition-colors cursor-pointer border ${darkMode ? "border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white" : "border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"}`}
               >
                 Finalizar sesión
               </button>
