@@ -100,23 +100,14 @@ const sendNotification = (title, body) => {
  * Temporizador Pomodoro interactivo con soporte de ciclos, descanso largo,
  * persistencia temporal de sesión en `localStorage`, alertas sonoras vía Web Audio API,
  * notificaciones del navegador y registro de eventos hacia la API interna (`POST /api/logs`).
- *
- * @param {object} props Propiedades del componente.
- * @param {number} [props.studyTime=25] Duración en minutos del bloque de estudio.
- * @param {number} [props.breakTime=5] Duración en minutos del descanso corto.
- * @param {number} [props.cycles=4] Cantidad de ciclos de estudio antes del descanso largo.
- * @param {Function} [props.onActiveChange] Callback que recibe `true`/`false` cuando la sesión se activa o reinicia.
- * @param {Function} [props.onStudyCompleted] Callback asíncrono invocado con los minutos completados para registrarlos en la API.
- * @param {object|null} [props.activeGoal] Meta actualmente vinculada a la sesión.
- * @returns {JSX.Element} Interfaz del temporizador y modales de finalización/guardado parcial.
  */
-export default function PomodoroTimer({ 
-  studyTime = 25, 
-  breakTime = 5, 
-  cycles = 4, 
+export default function PomodoroTimer({
+  studyTime = 25,
+  breakTime = 5,
+  cycles = 4,
   onActiveChange,
   onStudyCompleted,
-  activeGoal 
+  activeGoal,
 }) {
   const safeStudyTime = Number(studyTime) > 0 ? Number(studyTime) : 25;
   const safeBreakTime = Number(breakTime) > 0 ? Number(breakTime) : 5;
@@ -167,8 +158,8 @@ export default function PomodoroTimer({
 
   // Guardar estado en caliente en localStorage cada vez que cambian variables clave
   useEffect(() => {
-    const isStandardFull = 
-      (mode === "Estudio" && timeLeft === safeStudyTime * 60 && currentCycle === 1 && !isRunning);
+    const isStandardFull =
+      mode === "Estudio" && timeLeft === safeStudyTime * 60 && currentCycle === 1 && !isRunning;
 
     if (isStandardFull) {
       localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -176,35 +167,43 @@ export default function PomodoroTimer({
     }
 
     try {
-      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
-        timeLeft,
-        isRunning,
-        mode,
-        currentCycle,
-        endTime: endTimeRef.current,
-        timestamp: Date.now(),
-        activeGoalId: activeGoal ? String(activeGoal.id) : null,
-      }));
+      localStorage.setItem(
+        SESSION_STORAGE_KEY,
+        JSON.stringify({
+          timeLeft,
+          isRunning,
+          mode,
+          currentCycle,
+          endTime: endTimeRef.current,
+          timestamp: Date.now(),
+          activeGoalId: activeGoal ? String(activeGoal.id) : null,
+        })
+      );
     } catch {}
   }, [timeLeft, isRunning, mode, currentCycle, safeStudyTime, activeGoal]);
 
-  const isSessionStarted = 
-    (mode === "Estudio" && timeLeft < safeStudyTime * 60) || 
-    (mode === "Descanso" && timeLeft < safeBreakTime * 60) || 
-    (mode === "Descanso Largo" && timeLeft < safeLongBreakTime * 60) || 
-    currentCycle > 1 || 
+  const isSessionStarted =
+    (mode === "Estudio" && timeLeft < safeStudyTime * 60) ||
+    (mode === "Descanso" && timeLeft < safeBreakTime * 60) ||
+    (mode === "Descanso Largo" && timeLeft < safeLongBreakTime * 60) ||
+    currentCycle > 1 ||
     mode !== "Estudio";
 
   const isActive = isRunning || isSessionStarted;
 
   // Actualización si cambian las configuraciones y no hay sesión activa
-  const [prevConfig, setPrevConfig] = useState({ 
-    studyTime: safeStudyTime, 
-    breakTime: safeBreakTime, 
-    mode 
+  const [prevConfig, setPrevConfig] = useState({
+    studyTime: safeStudyTime,
+    breakTime: safeBreakTime,
+    mode,
   });
 
-  if (!isActive && (prevConfig.studyTime !== safeStudyTime || prevConfig.breakTime !== safeBreakTime || prevConfig.mode !== mode)) {
+  if (
+    !isActive &&
+    (prevConfig.studyTime !== safeStudyTime ||
+      prevConfig.breakTime !== safeBreakTime ||
+      prevConfig.mode !== mode)
+  ) {
     setPrevConfig({ studyTime: safeStudyTime, breakTime: safeBreakTime, mode });
     if (mode === "Estudio") setTimeLeft(safeStudyTime * 60);
     else if (mode === "Descanso") setTimeLeft(safeBreakTime * 60);
@@ -244,24 +243,36 @@ export default function PomodoroTimer({
 
       if (currentCycle < safeCycles) {
         playSound("transition");
-        sendNotification("¡Bloque de estudio terminado!", `Momento de tomar un descanso de ${safeBreakTime} min.`);
+        sendNotification(
+          "¡Bloque de estudio terminado!",
+          `Momento de tomar un descanso de ${safeBreakTime} min.`
+        );
         setMode("Descanso");
         setTimeLeft(safeBreakTime * 60);
       } else {
         playSound("celebration");
-        sendNotification("¡Felicitaciones!", `Completaste tus ${safeCycles} ciclos de estudio.`);
+        sendNotification(
+          "¡Felicitaciones!",
+          `Completaste tus ${safeCycles} ciclos de estudio.`
+        );
         setShowCompletionModal(true);
       }
     } else if (mode === "Descanso") {
       playSound("transition");
-      sendNotification("¡Descanso terminado!", `Iniciando ciclo de estudio ${currentCycle + 1}/${safeCycles}.`);
+      sendNotification(
+        "¡Descanso terminado!",
+        `Iniciando ciclo de estudio ${currentCycle + 1}/${safeCycles}.`
+      );
       setMode("Estudio");
       setCurrentCycle((prev) => prev + 1);
       setTimeLeft(safeStudyTime * 60);
     } else {
       // Descanso largo completado
       playSound("celebration");
-      sendNotification("¡Descanso largo terminado!", "Sesión completa finalizada con éxito.");
+      sendNotification(
+        "¡Descanso largo terminado!",
+        "Sesión completa finalizada con éxito."
+      );
       setMode("Estudio");
       setCurrentCycle(1);
       setTimeLeft(safeStudyTime * 60);
@@ -316,14 +327,25 @@ export default function PomodoroTimer({
     }
   };
 
+  const executeFullReset = useCallback(() => {
+    setIsRunning(false);
+    endTimeRef.current = null;
+    setMode("Estudio");
+    setCurrentCycle(1);
+    setTimeLeft(safeStudyTime * 60);
+    setShowPartialSaveModal(false);
+    setShowCompletionModal(false);
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+    logFrontendAction("TIMER_RESET", "timer");
+  }, [safeStudyTime]);
+
   // Reiniciar con verificación de tiempo parcial estudiado
   const handleResetRequest = () => {
     unlockAudioContext();
     if (mode === "Estudio") {
-      const elapsedSeconds = (safeStudyTime * 60) - timeLeft;
+      const elapsedSeconds = safeStudyTime * 60 - timeLeft;
       const elapsedMinutes = Math.floor(elapsedSeconds / 60);
 
-      // Si estudió al menos 2 minutos y hay una meta activa, ofrecer guardar antes de reiniciar
       if (elapsedMinutes >= 2 && activeGoal) {
         setPartialMinutesToSave(elapsedMinutes);
         setShowPartialSaveModal(true);
@@ -335,18 +357,6 @@ export default function PomodoroTimer({
 
     executeFullReset();
   };
-
-  const executeFullReset = useCallback(() => {
-    setIsRunning(false);
-    endTimeRef.current = null;
-    setMode("Estudio");
-    setCurrentCycle(1);
-    setTimeLeft(safeStudyTime * 60);
-    setShowPartialSaveModal(false);
-    setShowCompletionModal(false); // Cierra completamente el modal de felicitaciones
-    localStorage.removeItem(SESSION_STORAGE_KEY);
-    logFrontendAction("TIMER_RESET", "timer");
-  }, [safeStudyTime]);
 
   // Cerrar modales con la tecla Escape
   useEffect(() => {
@@ -376,7 +386,7 @@ export default function PomodoroTimer({
     unlockAudioContext();
     logFrontendAction("TIMER_SKIP", "timer", { mode, currentCycle, timeLeft });
     if (mode === "Estudio") {
-      const elapsedSeconds = (safeStudyTime * 60) - timeLeft;
+      const elapsedSeconds = safeStudyTime * 60 - timeLeft;
       const elapsedMinutes = Math.floor(elapsedSeconds / 60);
       if (elapsedMinutes >= 1 && onStudyCompleted) {
         onStudyCompleted(elapsedMinutes);
@@ -401,7 +411,8 @@ export default function PomodoroTimer({
       if (i < currentCycle) {
         stateClass = "bg-zinc-900";
       } else if (i === currentCycle) {
-        stateClass = mode === "Estudio" && isRunning ? "bg-zinc-900 animate-pulse" : "bg-zinc-700";
+        stateClass =
+          mode === "Estudio" && isRunning ? "bg-zinc-900 animate-pulse" : "bg-zinc-700";
       }
 
       cycleBars.push(
@@ -415,11 +426,11 @@ export default function PomodoroTimer({
     return cycleBars;
   };
 
-  const totalTimeForMode = 
-    mode === "Estudio" 
-      ? safeStudyTime * 60 
-      : mode === "Descanso" 
-      ? safeBreakTime * 60 
+  const totalTimeForMode =
+    mode === "Estudio"
+      ? safeStudyTime * 60
+      : mode === "Descanso"
+      ? safeBreakTime * 60
       : safeLongBreakTime * 60;
 
   const isFullTime = timeLeft === totalTimeForMode;
@@ -439,11 +450,7 @@ export default function PomodoroTimer({
 
       {/* Círculo del Temporizador con Anillo Radial SVG */}
       <div className="relative w-72 h-72 sm:w-80 sm:h-80 md:w-88 md:h-88 flex items-center justify-center">
-        <svg
-          className="w-full h-full transform -rotate-90"
-          viewBox="0 0 300 300"
-        >
-          {/* Pista de fondo */}
+        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 300 300">
           <circle
             cx="150"
             cy="150"
@@ -453,7 +460,6 @@ export default function PomodoroTimer({
             fill="none"
             className="text-zinc-100"
           />
-          {/* Anillo de progreso dinámico */}
           <circle
             cx="150"
             cy="150"
@@ -468,22 +474,24 @@ export default function PomodoroTimer({
           />
         </svg>
 
-        {/* Contenido centrado dentro del anillo */}
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 select-none">
           <span className="text-[11px] sm:text-xs font-semibold tracking-widest uppercase text-zinc-600 mb-2">
-            {mode === "Estudio" 
-              ? `Estudio · ${currentCycle}/${safeCycles}` 
+            {mode === "Estudio"
+              ? `Estudio · ${currentCycle}/${safeCycles}`
               : mode === "Descanso"
               ? `Descanso · ${currentCycle}/${safeCycles}`
-              : `Descanso Largo`}
+              : "Descanso Largo"}
           </span>
-          
+
           <span className="text-6xl sm:text-7xl md:text-8xl font-mono font-light tracking-tight text-zinc-900 tabular-nums">
             {formatTime(timeLeft)}
           </span>
 
           {activeGoal && (
-            <span className="text-xs text-zinc-600 mt-2 max-w-[180px] truncate" title={activeGoal.name}>
+            <span
+              className="text-xs text-zinc-600 mt-2 max-w-[180px] truncate"
+              title={activeGoal.name}
+            >
               {activeGoal.name}
             </span>
           )}
@@ -494,24 +502,24 @@ export default function PomodoroTimer({
       <div className="flex items-center gap-2.5 mt-8 flex-wrap justify-center">
         {!isRunning && isFullTime ? (
           <>
-            <button 
+            <button
               onClick={startTimer}
               className="flex items-center gap-2 bg-zinc-900 text-white px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
             >
               <PlayIcon className="w-4 h-4 fill-current" />
               <span>
-                {mode === "Descanso" 
-                  ? "Comenzar descanso" 
+                {mode === "Descanso"
+                  ? "Comenzar descanso"
                   : mode === "Descanso Largo"
                   ? "Iniciar descanso largo"
-                  : currentCycle > 1 
-                  ? "Continuar estudio" 
+                  : currentCycle > 1
+                  ? "Continuar estudio"
                   : "Comenzar"}
               </span>
             </button>
             {isSessionStarted && (
-              <button 
-                onClick={handleResetRequest} 
+              <button
+                onClick={handleResetRequest}
                 className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
                 title="Reiniciar temporizador"
               >
@@ -522,23 +530,23 @@ export default function PomodoroTimer({
           </>
         ) : isRunning ? (
           <>
-            <button 
-              onClick={toggleTimer} 
+            <button
+              onClick={toggleTimer}
               className="flex items-center gap-2 bg-zinc-900 text-white px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
             >
               <PauseIcon className="w-4 h-4 fill-current" />
               <span>Pausar</span>
             </button>
-            <button 
-              onClick={handleSkipPhase} 
+            <button
+              onClick={handleSkipPhase}
               className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
               title="Avanzar a la siguiente fase"
             >
               <SkipForwardIcon className="w-4 h-4" />
               <span>Saltar</span>
             </button>
-            <button 
-              onClick={handleResetRequest} 
+            <button
+              onClick={handleResetRequest}
               className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
               title="Reiniciar temporizador"
             >
@@ -548,23 +556,23 @@ export default function PomodoroTimer({
           </>
         ) : (
           <>
-            <button 
-              onClick={toggleTimer} 
+            <button
+              onClick={toggleTimer}
               className="flex items-center gap-2 bg-zinc-900 text-white px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
             >
               <PlayIcon className="w-4 h-4 fill-current" />
               <span>Reanudar</span>
             </button>
-            <button 
-              onClick={handleSkipPhase} 
+            <button
+              onClick={handleSkipPhase}
               className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
               title="Avanzar a la siguiente fase"
             >
               <SkipForwardIcon className="w-4 h-4" />
               <span>Saltar</span>
             </button>
-            <button 
-              onClick={handleResetRequest} 
+            <button
+              onClick={handleResetRequest}
               className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
               title="Reiniciar temporizador"
             >
@@ -579,9 +587,17 @@ export default function PomodoroTimer({
       {showPartialSaveModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-white border border-zinc-200 p-6 max-w-sm w-full text-center flex flex-col items-center shadow-lg">
-            <h3 className="text-lg font-semibold text-zinc-900 mb-2">¿Guardar tiempo estudiado?</h3>
+            <h3 className="text-lg font-semibold text-zinc-900 mb-2">
+              ¿Guardar tiempo estudiado?
+            </h3>
             <p className="text-sm text-zinc-600 mb-6">
-              Estudiaste <strong className="text-zinc-900 font-semibold">{partialMinutesToSave} minutos</strong> en este bloque para tu meta <strong className="text-zinc-900 font-semibold">{activeGoal?.name}</strong>. ¿Deseas registrarlos antes de reiniciar?
+              Estudiaste{" "}
+              <strong className="text-zinc-900 font-semibold">
+                {partialMinutesToSave} minutos
+              </strong>{" "}
+              en este bloque para tu meta{" "}
+              <strong className="text-zinc-900 font-semibold">{activeGoal?.name}</strong>.
+              ¿Deseas registrarlos antes de reiniciar?
             </p>
             <div className="flex gap-2.5 w-full">
               <button
@@ -603,11 +619,11 @@ export default function PomodoroTimer({
 
       {/* Modal de Felicitaciones al completar todos los ciclos */}
       {showCompletionModal && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           onClick={executeFullReset}
         >
-          <div 
+          <div
             className="bg-white border border-zinc-200 p-6 sm:p-7 max-w-sm w-full text-center flex flex-col items-center shadow-lg relative"
             onClick={(e) => e.stopPropagation()}
           >
@@ -623,11 +639,11 @@ export default function PomodoroTimer({
             <div className="w-12 h-12 bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-800 mb-4">
               <TrophyIcon className="w-6 h-6" />
             </div>
-            
+
             <h3 className="text-xl font-semibold text-zinc-900 mb-1.5">¡Felicitaciones!</h3>
             <p className="text-zinc-600 text-sm mb-4">
-              {safeCycles === 1 
-                ? "Has completado tu ciclo de pomodoro con éxito." 
+              {safeCycles === 1
+                ? "Has completado tu ciclo de pomodoro con éxito."
                 : `Has completado tus ${safeCycles} ciclos de pomodoro con éxito.`}
             </p>
 
@@ -635,7 +651,8 @@ export default function PomodoroTimer({
               <p className="flex items-center justify-center gap-1.5 text-xs bg-zinc-50 border border-zinc-200 text-zinc-700 p-2.5 mb-5 text-center w-full">
                 <GoalIcon className="w-4 h-4 shrink-0 text-zinc-600" />
                 <span>
-                  Tiempo registrado en <strong className="text-zinc-900">{activeGoal.name}</strong>.
+                  Tiempo registrado en{" "}
+                  <strong className="text-zinc-900">{activeGoal.name}</strong>.
                 </span>
               </p>
             )}

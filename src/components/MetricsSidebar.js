@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from "react";
-import Link from "next/link";
 import { formatHours, lastDays, dayKey, useMetas } from "../lib/metas";
 import StudyHeatmap from "./StudyHeatmap";
 
@@ -85,11 +84,23 @@ export default function MetricsSidebar({ onClose }) {
 
     return lastDays(14).map(({ key, date }) => {
       const dayNum = date.getDate();
-      const shortDay = date.toLocaleDateString("es-CL", { weekday: "short" }).replace(".", "").slice(0, 3).toUpperCase();
-      const fullLabel = date.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "short" });
+      const shortDay = date
+        .toLocaleDateString("es-CL", { weekday: "short" })
+        .replace(".", "")
+        .slice(0, 3)
+        .toUpperCase();
+      const fullLabel = date.toLocaleDateString("es-CL", {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+      });
       const subjects = allGoals
-        .filter((g) => (g.byDay[key] || 0) > 0)
-        .map((g) => ({ name: g.name, hours: g.byDay[key], color: colorOf[g.id] || "#71717a" }));
+        .filter((g) => (g.byDay?.[key] || 0) > 0)
+        .map((g) => ({
+          name: g.name,
+          hours: g.byDay[key],
+          color: colorOf[g.id] || "#71717a",
+        }));
       const dayTotal = subjects.reduce((sum, s) => sum + s.hours, 0);
 
       return {
@@ -108,15 +119,16 @@ export default function MetricsSidebar({ onClose }) {
   const totalHours = metricsData.reduce((sum, d) => sum + d.dayTotal, 0);
   const daysStudied = metricsData.filter((d) => d.dayTotal > 0).length;
 
-  const maxDayHours = Math.max(
-    4,
-    ...metricsData.map((d) => d.dayTotal)
-  );
+  const maxDayHours = Math.max(4, ...metricsData.map((d) => d.dayTotal));
 
   const dateRangeLabel = useMemo(() => {
     if (metricsData.length === 0) return "";
-    const start = metricsData[0].date.toLocaleDateString("es-CL", { day: "numeric", month: "short" }).replace(".", "");
-    const end = metricsData[metricsData.length - 1].date.toLocaleDateString("es-CL", { day: "numeric", month: "short" }).replace(".", "");
+    const start = metricsData[0].date
+      .toLocaleDateString("es-CL", { day: "numeric", month: "short" })
+      .replace(".", "");
+    const end = metricsData[metricsData.length - 1].date
+      .toLocaleDateString("es-CL", { day: "numeric", month: "short" })
+      .replace(".", "");
     return `${start} - ${end}`;
   }, [metricsData]);
 
@@ -124,9 +136,12 @@ export default function MetricsSidebar({ onClose }) {
   const legend = useMemo(() => {
     const periodKeys = new Set(metricsData.map((d) => d.key));
     return allGoals
-      .filter((g) => Array.from(periodKeys).some((k) => (g.byDay[k] || 0) > 0))
+      .filter((g) => Array.from(periodKeys).some((k) => (g.byDay?.[k] || 0) > 0))
       .map((g) => {
-        const goalTotalInPeriod = Array.from(periodKeys).reduce((sum, k) => sum + (g.byDay[k] || 0), 0);
+        const goalTotalInPeriod = Array.from(periodKeys).reduce(
+          (sum, k) => sum + (g.byDay?.[k] || 0),
+          0
+        );
         return {
           id: g.id,
           name: g.name,
@@ -137,10 +152,10 @@ export default function MetricsSidebar({ onClose }) {
   }, [metricsData, allGoals, colorOf]);
 
   return (
-    <div 
+    <div
       className={`fixed inset-0 z-50 flex justify-start bg-black/40 ${
         isClosing ? "animate-fade-out" : "animate-fade-in"
-      }`} 
+      }`}
       onClick={handleClose}
     >
       <div
@@ -157,7 +172,9 @@ export default function MetricsSidebar({ onClose }) {
                 <span className="text-[#51a2ff]">#</span>
                 <span>Métricas de estudio.</span>
               </h2>
-              <p className="text-xs text-zinc-500 mt-0.5">Telemetría de horas registradas por día</p>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Telemetría de horas registradas por día
+              </p>
             </div>
             <button
               onClick={handleClose}
@@ -171,30 +188,40 @@ export default function MetricsSidebar({ onClose }) {
           {/* Tarjetas de Resumen estilo OpenCode Data */}
           <div className="grid grid-cols-2 gap-3">
             <div className="border border-zinc-200 bg-zinc-50/50 p-3.5">
-              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">Total acumulado</p>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">
+                Total acumulado
+              </p>
               <p className="text-2xl font-semibold text-zinc-900">
                 {formatHours(allTimeTotalHours)}
               </p>
             </div>
             <div className="border border-zinc-200 bg-zinc-50/50 p-3.5">
-              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">Últimas 2 semanas</p>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">
+                Últimas 2 semanas
+              </p>
               <p className="text-2xl font-semibold text-zinc-900">
-                {formatHours(totalHours)} <span className="text-xs font-normal text-zinc-500">({daysStudied}/14 d)</span>
+                {formatHours(totalHours)}{" "}
+                <span className="text-xs font-normal text-zinc-500">
+                  ({daysStudied}/14 d)
+                </span>
               </p>
             </div>
           </div>
 
-          {/* Mapa de Calor de Actividad Anual (Estilo GitHub en Escala de Rojos) */}
+          {/* Mapa de Calor de Actividad Anual */}
           <StudyHeatmap goals={allGoals} colorOf={colorOf} />
 
-          {/* Gráfico de Barras Apiladas estilo OpenCode (Últimas 2 semanas: 14 barras unidas) */}
+          {/* Gráfico de Barras Apiladas (Últimas 2 semanas: 14 barras unidas) */}
           <div className="border border-zinc-200 bg-zinc-50/30 p-4 sm:p-5 flex flex-col gap-4 relative">
-            {/* Cabecera del gráfico */}
             <div className="flex flex-wrap justify-between items-center gap-2 border-b border-zinc-200 pb-2">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 bg-[#51a2ff]"></span>
-                <span className="text-xs font-semibold text-zinc-900">Horas por meta (Últimas 2 semanas)</span>
-                <span className="text-[11px] text-zinc-400 font-mono">({dateRangeLabel})</span>
+                <span className="text-xs font-semibold text-zinc-900">
+                  Horas por meta (Últimas 2 semanas)
+                </span>
+                <span className="text-[11px] text-zinc-400 font-mono">
+                  ({dateRangeLabel})
+                </span>
               </div>
               <div className="flex items-center gap-3 text-[10px] text-zinc-500 font-mono">
                 <span>TOTAL: {formatHours(totalHours)}</span>
@@ -203,10 +230,8 @@ export default function MetricsSidebar({ onClose }) {
               </div>
             </div>
 
-            {/* Contenedor con las 14 barras unidas por gap constante */}
             <div className="w-full overflow-x-auto pb-1">
               <div className="w-fit mx-auto flex flex-col items-center">
-                {/* Área de las 14 barras */}
                 <div className="h-56 flex items-end gap-2 sm:gap-2.5 md:gap-3 pt-6 pb-2 border-b border-zinc-200 relative">
                   {metricsData.map((item) => {
                     const barHeightPct = Math.min((item.dayTotal / maxDayHours) * 100, 100);
@@ -221,9 +246,7 @@ export default function MetricsSidebar({ onClose }) {
                           setHoveredSubject(null);
                         }}
                       >
-                        {/* Pista de fondo de columna */}
                         <div className="w-full bg-zinc-100 flex flex-col-reverse h-full justify-start overflow-hidden">
-                          {/* Contenedor de barras apiladas por color */}
                           <div
                             className="w-full flex flex-col-reverse overflow-hidden"
                             style={{ height: `${barHeightPct}%` }}
@@ -260,11 +283,12 @@ export default function MetricsSidebar({ onClose }) {
                     );
                   })}
 
-                  {/* Tooltip técnico de OpenCode Data */}
                   {hoveredDay && (
                     <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-white text-zinc-900 p-3 shadow-md z-20 text-xs w-60 border border-zinc-300 pointer-events-none">
                       <div className="flex justify-between items-center border-b border-zinc-200 pb-1.5 mb-2 font-mono">
-                        <span className="font-semibold text-[#51a2ff]">{hoveredDay.fullLabel}</span>
+                        <span className="font-semibold text-[#51a2ff]">
+                          {hoveredDay.fullLabel}
+                        </span>
                         <span className="text-zinc-500">
                           {formatHours(hoveredDay.dayTotal)} total
                         </span>
@@ -301,7 +325,6 @@ export default function MetricsSidebar({ onClose }) {
                   )}
                 </div>
 
-                {/* Etiquetas de los 14 días directamente bajo cada barra */}
                 <div className="flex gap-2 sm:gap-2.5 md:gap-3 pt-2 text-center font-mono">
                   {metricsData.map((d) => (
                     <div
@@ -310,15 +333,26 @@ export default function MetricsSidebar({ onClose }) {
                         d.isToday ? "text-zinc-950 font-bold" : "text-zinc-600"
                       }`}
                     >
-                      <span className={`text-[10px] ${d.isToday ? "text-zinc-950 font-bold" : "text-zinc-400"}`}>{d.shortDay}</span>
-                      <span className={`text-[11px] ${d.isToday ? "text-zinc-950 font-bold" : "text-zinc-600"}`}>{d.dayNum}</span>
+                      <span
+                        className={`text-[10px] ${
+                          d.isToday ? "text-zinc-950 font-bold" : "text-zinc-400"
+                        }`}
+                      >
+                        {d.shortDay}
+                      </span>
+                      <span
+                        className={`text-[11px] ${
+                          d.isToday ? "text-zinc-950 font-bold" : "text-zinc-600"
+                        }`}
+                      >
+                        {d.dayNum}
+                      </span>
                     </div>
                   ))}
                 </div>
               </div>
             </div>
 
-            {/* Leyenda con colores de OpenCode para las 2 semanas */}
             {legend.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-3 border-t border-zinc-200 text-xs">
                 {legend.map((sub) => (
