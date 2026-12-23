@@ -115,16 +115,16 @@ export default function MetasPage() {
   });
 
   return (
-    <main className="min-h-screen bg-white text-zinc-900 flex flex-col p-5 sm:p-8 font-sans selection:bg-zinc-900 selection:text-white">
+    <main className="min-h-dvh bg-white text-zinc-900 flex flex-col p-5 sm:p-8 font-sans selection:bg-zinc-900 selection:text-white">
       {/* Header */}
-      <header className="max-w-3xl mx-auto w-full flex justify-between items-center mb-8">
+      <header className="max-w-3xl mx-auto w-full flex justify-between items-center gap-2 mb-6 sm:mb-8">
         <Link
           href="/"
           className="flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 shadow-xs"
         >
           <ArrowLeftIcon className="w-4 h-4 text-zinc-600" />
           <span>Volver al temporizador</span>
-          <span className="text-[10px] text-zinc-400 font-mono ml-0.5 border border-zinc-200 px-1 py-0.5 bg-zinc-50 leading-none">
+          <span className="pointer-coarse:hidden text-[10px] text-zinc-400 font-mono ml-0.5 border border-zinc-200 px-1 py-0.5 bg-zinc-50 leading-none">
             [esc]
           </span>
         </Link>
