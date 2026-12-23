@@ -28,7 +28,7 @@ const OPENCODE_PALETTE = [
  * @param {Function} props.onClose Callback para cerrar el panel lateral.
  * @returns {JSX.Element} Panel lateral de telemetría y estadísticas.
  */
-export default function MetricsSidebar({ onClose }) {
+export default function MetricsSidebar({ onClose, darkMode }) {
   const [hoveredDay, setHoveredDay] = useState(null);
   const [hoveredSubject, setHoveredSubject] = useState(null);
   const [isClosing, setIsClosing] = useState(false);
@@ -153,32 +153,36 @@ export default function MetricsSidebar({ onClose }) {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-start bg-black/40 ${
-        isClosing ? "animate-fade-out" : "animate-fade-in"
-      }`}
+      className={`fixed inset-0 z-50 flex justify-start bg-black/40 ${isClosing ? "animate-fade-out" : "animate-fade-in"
+        }`}
       onClick={handleClose}
     >
       <div
-        className={`bg-white text-zinc-900 border-r border-zinc-200 w-full max-w-3xl lg:max-w-4xl h-full p-6 sm:p-8 flex flex-col justify-between overflow-y-auto font-mono ${
-          isClosing ? "animate-slide-out-left" : "animate-slide-in-left"
-        }`}
+        className={`border-r w-full max-w-3xl lg:max-w-4xl h-full p-6 sm:p-8 flex flex-col justify-between overflow-y-auto font-mono ${darkMode
+          ? "bg-zinc-950 text-white border-zinc-800"
+          : "bg-white text-zinc-900 border-zinc-200"
+          } ${isClosing ? "animate-slide-out-left" : "animate-slide-in-left"
+          }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-col gap-6">
           {/* Header estilo OpenCode con ancla # sobre fondo blanco */}
-          <div className="flex justify-between items-start border-b border-zinc-200 pb-4">
+          <div className={`flex justify-between items-start border-b pb-4 ${darkMode ? "border-zinc-800" : "border-zinc-200"}`}>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-zinc-900 flex items-center gap-1.5">
+              <h2 className={`text-base sm:text-lg font-bold flex items-center gap-1.5 ${darkMode ? "text-white" : "text-zinc-900"}`}>
                 <span className="text-[#51a2ff]">#</span>
                 <span>Métricas de estudio.</span>
               </h2>
-              <p className="text-xs text-zinc-500 mt-0.5">
+              <p className={`text-xs mt-0.5 ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>
                 Telemetría de horas registradas por día
               </p>
             </div>
             <button
               onClick={handleClose}
-              className="border border-zinc-200 bg-white hover:bg-zinc-50 p-1.5 text-zinc-600 hover:text-zinc-900 transition-colors duration-75 cursor-pointer text-xs"
+              className={`border p-1.5 transition-colors duration-75 cursor-pointer text-xs ${darkMode
+                ? "border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white"
+                : "border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 hover:text-zinc-900"
+                }`}
               aria-label="Cerrar métricas"
             >
               [esc] ✕
@@ -187,21 +191,21 @@ export default function MetricsSidebar({ onClose }) {
 
           {/* Tarjetas de Resumen estilo OpenCode Data */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="border border-zinc-200 bg-zinc-50/50 p-3.5">
-              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">
+            <div className={`border p-3.5 ${darkMode ? "border-zinc-800 bg-zinc-900" : "border-zinc-200 bg-zinc-50/50"}`}>
+              <p className={`text-[10px] uppercase tracking-wider mb-1 ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>
                 Total acumulado
               </p>
-              <p className="text-2xl font-semibold text-zinc-900">
+              <p className={`text-2xl font-semibold ${darkMode ? "text-white" : "text-zinc-900"}`}>
                 {formatHours(allTimeTotalHours)}
               </p>
             </div>
-            <div className="border border-zinc-200 bg-zinc-50/50 p-3.5">
-              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">
+            <div className={`border p-3.5 ${darkMode ? "border-zinc-800 bg-zinc-900" : "border-zinc-200 bg-zinc-50/50"}`}>
+              <p className={`text-[10px] uppercase tracking-wider mb-1 ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>
                 Últimas 2 semanas
               </p>
-              <p className="text-2xl font-semibold text-zinc-900">
+              <p className={`text-2xl font-semibold ${darkMode ? "text-white" : "text-zinc-900"}`}>
                 {formatHours(totalHours)}{" "}
-                <span className="text-xs font-normal text-zinc-500">
+                <span className={`text-xs font-normal ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>
                   ({daysStudied}/14 d)
                 </span>
               </p>
@@ -209,30 +213,31 @@ export default function MetricsSidebar({ onClose }) {
           </div>
 
           {/* Mapa de Calor de Actividad Anual */}
-          <StudyHeatmap goals={allGoals} colorOf={colorOf} />
+          <StudyHeatmap goals={allGoals} colorOf={colorOf} darkMode={darkMode} />
 
           {/* Gráfico de Barras Apiladas (Últimas 2 semanas: 14 barras unidas) */}
-          <div className="border border-zinc-200 bg-zinc-50/30 p-4 sm:p-5 flex flex-col gap-4 relative">
-            <div className="flex flex-wrap justify-between items-center gap-2 border-b border-zinc-200 pb-2">
+          <div className={`border p-4 sm:p-5 flex flex-col gap-4 relative ${darkMode ? "border-zinc-800 bg-zinc-900/60" : "border-zinc-200 bg-zinc-50/30"
+            }`}>
+            <div className={`flex flex-wrap justify-between items-center gap-2 border-b pb-2 ${darkMode ? "border-zinc-800" : "border-zinc-200"}`}>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 bg-[#51a2ff]"></span>
-                <span className="text-xs font-semibold text-zinc-900">
+                <span className={`text-xs font-semibold ${darkMode ? "text-white" : "text-zinc-900"}`}>
                   Horas por meta (Últimas 2 semanas)
                 </span>
-                <span className="text-[11px] text-zinc-400 font-mono">
+                <span className={`text-[11px] font-mono ${darkMode ? "text-zinc-500" : "text-zinc-400"}`}>
                   ({dateRangeLabel})
                 </span>
               </div>
-              <div className="flex items-center gap-3 text-[10px] text-zinc-500 font-mono">
+              <div className={`flex items-center gap-3 text-[10px] font-mono ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>
                 <span>TOTAL: {formatHours(totalHours)}</span>
-                <span className="text-zinc-300">|</span>
+                <span className={darkMode ? "text-zinc-700" : "text-zinc-300"}>|</span>
                 <span>PICO: {formatHours(maxDayHours)}</span>
               </div>
             </div>
 
             <div className="w-full overflow-x-auto pb-1">
               <div className="w-fit mx-auto flex flex-col items-center">
-                <div className="h-56 flex items-end gap-2 sm:gap-2.5 md:gap-3 pt-6 pb-2 border-b border-zinc-200 relative">
+                <div className={`h-56 flex items-end gap-2 sm:gap-2.5 md:gap-3 pt-6 pb-2 border-b relative ${darkMode ? "border-zinc-800" : "border-zinc-200"}`}>
                   {metricsData.map((item) => {
                     const barHeightPct = Math.min((item.dayTotal / maxDayHours) * 100, 100);
 
@@ -246,7 +251,7 @@ export default function MetricsSidebar({ onClose }) {
                           setHoveredSubject(null);
                         }}
                       >
-                        <div className="w-full bg-zinc-100 flex flex-col-reverse h-full justify-start overflow-hidden">
+                        <div className={`w-full flex flex-col-reverse h-full justify-start overflow-hidden ${darkMode ? "bg-zinc-800" : "bg-zinc-100"}`}>
                           <div
                             className="w-full flex flex-col-reverse overflow-hidden"
                             style={{ height: `${barHeightPct}%` }}
@@ -273,7 +278,7 @@ export default function MetricsSidebar({ onClose }) {
                                     backgroundColor: sub.color,
                                     opacity: opacityStyle,
                                   }}
-                                  className="w-full border-b border-white transition-opacity duration-75"
+                                  className={`w-full border-b transition-opacity duration-75 ${darkMode ? "border-zinc-900" : "border-white"}`}
                                 />
                               );
                             })}
@@ -284,17 +289,20 @@ export default function MetricsSidebar({ onClose }) {
                   })}
 
                   {hoveredDay && (
-                    <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-white text-zinc-900 p-3 shadow-md z-20 text-xs w-60 border border-zinc-300 pointer-events-none">
-                      <div className="flex justify-between items-center border-b border-zinc-200 pb-1.5 mb-2 font-mono">
+                    <div className={`absolute top-2 left-1/2 -translate-x-1/2 p-3 shadow-md z-20 text-xs w-60 border pointer-events-none ${darkMode
+                      ? "bg-zinc-950 text-white border-zinc-700"
+                      : "bg-white text-zinc-900 border-zinc-300"
+                      }`}>
+                      <div className={`flex justify-between items-center border-b pb-1.5 mb-2 font-mono ${darkMode ? "border-zinc-800" : "border-zinc-200"}`}>
                         <span className="font-semibold text-[#51a2ff]">
                           {hoveredDay.fullLabel}
                         </span>
-                        <span className="text-zinc-500">
+                        <span className={darkMode ? "text-zinc-400" : "text-zinc-500"}>
                           {formatHours(hoveredDay.dayTotal)} total
                         </span>
                       </div>
                       {hoveredDay.subjects.length === 0 ? (
-                        <p className="text-zinc-400 text-[11px]">0h registradas</p>
+                        <p className={`text-[11px] ${darkMode ? "text-zinc-500" : "text-zinc-400"}`}>0h registradas</p>
                       ) : (
                         <div className="flex flex-col gap-1.5">
                           {hoveredDay.subjects.map((sub, sIdx) => {
@@ -302,9 +310,12 @@ export default function MetricsSidebar({ onClose }) {
                             return (
                               <div
                                 key={sIdx}
-                                className={`flex justify-between items-center gap-2 ${
-                                  isHovered ? "font-bold text-zinc-950" : "text-zinc-700"
-                                }`}
+                                className={`flex justify-between items-center gap-2 ${isHovered
+                                  ? `font-bold ${darkMode ? "text-white" : "text-zinc-950"}`
+                                  : darkMode
+                                    ? "text-zinc-300"
+                                    : "text-zinc-700"
+                                  }`}
                               >
                                 <div className="flex items-center gap-2 min-w-0">
                                   <span
@@ -313,7 +324,7 @@ export default function MetricsSidebar({ onClose }) {
                                   />
                                   <span className="truncate text-[11px]">{sub.name}</span>
                                 </div>
-                                <span className="font-mono text-[11px] shrink-0 text-zinc-900 font-medium">
+                                <span className={`font-mono text-[11px] shrink-0 font-medium ${darkMode ? "text-white" : "text-zinc-900"}`}>
                                   {formatHours(sub.hours)}
                                 </span>
                               </div>
@@ -329,21 +340,30 @@ export default function MetricsSidebar({ onClose }) {
                   {metricsData.map((d) => (
                     <div
                       key={d.key}
-                      className={`w-6 sm:w-7 md:w-8 flex flex-col items-center leading-tight select-none ${
-                        d.isToday ? "text-zinc-950 font-bold" : "text-zinc-600"
-                      }`}
+                      className={`w-6 sm:w-7 md:w-8 flex flex-col items-center leading-tight select-none ${d.isToday
+                        ? `font-bold ${darkMode ? "text-white" : "text-zinc-950"}`
+                        : darkMode
+                          ? "text-zinc-400"
+                          : "text-zinc-600"
+                        }`}
                     >
                       <span
-                        className={`text-[10px] ${
-                          d.isToday ? "text-zinc-950 font-bold" : "text-zinc-400"
-                        }`}
+                        className={`text-[10px] ${d.isToday
+                          ? `font-bold ${darkMode ? "text-white" : "text-zinc-950"}`
+                          : darkMode
+                            ? "text-zinc-500"
+                            : "text-zinc-400"
+                          }`}
                       >
                         {d.shortDay}
                       </span>
                       <span
-                        className={`text-[11px] ${
-                          d.isToday ? "text-zinc-950 font-bold" : "text-zinc-600"
-                        }`}
+                        className={`text-[11px] ${d.isToday
+                          ? `font-bold ${darkMode ? "text-white" : "text-zinc-950"}`
+                          : darkMode
+                            ? "text-zinc-400"
+                            : "text-zinc-600"
+                          }`}
                       >
                         {d.dayNum}
                       </span>
@@ -354,26 +374,31 @@ export default function MetricsSidebar({ onClose }) {
             </div>
 
             {legend.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-3 border-t border-zinc-200 text-xs">
+              <div className={`flex flex-wrap gap-2 pt-3 border-t text-xs ${darkMode ? "border-zinc-800" : "border-zinc-200"}`}>
                 {legend.map((sub) => (
                   <div
                     key={sub.name}
                     onMouseEnter={() => setHoveredSubject(sub.name)}
                     onMouseLeave={() => setHoveredSubject(null)}
-                    className={`flex items-center gap-1.5 cursor-pointer px-2.5 py-1 border transition-colors duration-75 ${
-                      hoveredSubject === sub.name
-                        ? "bg-zinc-100 border-zinc-400 text-zinc-950 font-medium"
-                        : hoveredSubject !== null
-                        ? "border-zinc-200 text-zinc-400 opacity-40"
-                        : "bg-white border-zinc-200 text-zinc-700 hover:text-zinc-950 hover:bg-zinc-50"
-                    }`}
+                    className={`flex items-center gap-1.5 cursor-pointer px-2.5 py-1 border transition-colors duration-75 ${hoveredSubject === sub.name
+                      ? darkMode
+                        ? "bg-zinc-800 border-zinc-600 text-white font-medium"
+                        : "bg-zinc-100 border-zinc-400 text-zinc-950 font-medium"
+                      : hoveredSubject !== null
+                        ? darkMode
+                          ? "border-zinc-800 text-zinc-500 opacity-40"
+                          : "border-zinc-200 text-zinc-400 opacity-40"
+                        : darkMode
+                          ? "bg-zinc-900 border-zinc-700 text-zinc-300 hover:text-white hover:bg-zinc-800"
+                          : "bg-white border-zinc-200 text-zinc-700 hover:text-zinc-950 hover:bg-zinc-50"
+                      }`}
                   >
                     <span
                       className="w-2 h-2 shrink-0"
                       style={{ backgroundColor: sub.color }}
                     />
                     <span className="text-[11px] font-medium">{sub.name}</span>
-                    <span className="text-[10px] text-zinc-500 font-mono">
+                    <span className={`text-[10px] font-mono ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>
                       {formatHours(sub.totalInPeriod)}
                     </span>
                   </div>
@@ -384,7 +409,7 @@ export default function MetricsSidebar({ onClose }) {
         </div>
 
         {/* Footer */}
-        <div className="pt-6 border-t border-zinc-200 flex justify-between items-center text-xs text-zinc-500">
+        <div className={`pt-6 border-t flex justify-between items-center text-xs ${darkMode ? "border-zinc-800 text-zinc-400" : "border-zinc-200 text-zinc-500"}`}>
           <span>período: 14 días ({dateRangeLabel})</span>
           <button
             onClick={handleClose}
