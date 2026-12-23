@@ -130,3 +130,22 @@ input[type="number"] {
 .animate-fade-out {
   animation: fadeOut 240ms ease-in forwards;
 }
+
+/* Pantallas táctiles: controles fáciles de tocar y sin zoom automático de iOS al escribir (< 16px) */
+@media (pointer: coarse) {
+  button,
+  select,
+  input,
+  a.flex {
+    min-height: 40px;
+  }
+
+  button {
+    min-width: 40px;
+  }
+
+  input,
+  select {
+    font-size: 16px;
+  }
+}

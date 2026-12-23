@@ -116,7 +116,7 @@ function HomeContent() {
   }, [router]);
 
   return (
-    <main className="min-h-screen bg-white text-zinc-900 flex flex-col p-5 sm:p-8 font-sans relative selection:bg-zinc-900 selection:text-white">
+    <main className="min-h-dvh bg-white text-zinc-900 flex flex-col p-5 sm:p-8 font-sans relative selection:bg-zinc-900 selection:text-white">
       {/* Top Header */}
       <header className="max-w-4xl mx-auto w-full flex flex-wrap gap-2 justify-between items-center pb-2">
         {/* Botones de navegación agrupados a la izquierda (bloqueados durante sesión de pomodoro) */}
@@ -126,33 +126,33 @@ function HomeContent() {
               if (!isLocked) setShowMetrics(true);
             }}
             disabled={isLocked}
-            className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
+            className={`flex items-center gap-2 border border-zinc-200 px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
               isLocked
                 ? "opacity-40 cursor-not-allowed text-zinc-400 border-zinc-100"
                 : "cursor-pointer text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
             }`}
             title={guest ? "Inicia sesión para ver tus métricas" : isTimerActive ? "Bloqueado mientras el bloque de pomodoro está en curso" : "Ver métricas de estudio"}
           >
-            <ChartIcon className="w-4 h-4 text-zinc-600 shrink-0" />
+            <ChartIcon className="hidden sm:block w-4 h-4 text-zinc-600 shrink-0" />
             <span>Métricas</span>
           </button>
 
           {isLocked ? (
             <button
               disabled
-              className="flex items-center gap-2 border border-zinc-100 px-3.5 py-1.5 text-xs sm:text-sm font-medium opacity-40 cursor-not-allowed text-zinc-400 rounded-none"
+              className="flex items-center gap-2 border border-zinc-100 px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium opacity-40 cursor-not-allowed text-zinc-400 rounded-none"
               title={guest ? "Inicia sesión para usar metas" : "Bloqueado mientras el bloque de pomodoro está en curso"}
             >
-              <TargetIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+              <TargetIcon className="hidden sm:block w-4 h-4 text-zinc-400 shrink-0" />
               <span>Metas</span>
             </button>
           ) : (
             <Link
               href="/metas"
-              className="flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 shadow-none rounded-none cursor-pointer"
+              className="flex items-center gap-2 border border-zinc-200 px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 shadow-none rounded-none cursor-pointer"
               title="Gestionar metas de estudio"
             >
-              <TargetIcon className="w-4 h-4 text-zinc-600 shrink-0" />
+              <TargetIcon className="hidden sm:block w-4 h-4 text-zinc-600 shrink-0" />
               <span>Metas</span>
             </Link>
           )}
@@ -163,14 +163,14 @@ function HomeContent() {
             if (!isTimerActive) setShowConfig(true);
           }}
           disabled={isTimerActive}
-          className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
+          className={`flex items-center gap-2 border border-zinc-200 px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
             isTimerActive
               ? "opacity-40 cursor-not-allowed text-zinc-400 border-zinc-100"
               : "cursor-pointer text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
           }`}
           title={isTimerActive ? "Bloqueado mientras el bloque de pomodoro está en curso" : "Configurar duraciones"}
         >
-          <SettingsIcon className="w-4 h-4 text-zinc-600 shrink-0" />
+          <SettingsIcon className="hidden sm:block w-4 h-4 text-zinc-600 shrink-0" />
           <span>Configuración</span>
         </button>
       </header>
@@ -204,7 +204,7 @@ function HomeContent() {
       )}
 
       {/* Main Content Area */}
-      <section className="flex-grow flex flex-col items-center justify-center w-full my-8 max-w-4xl mx-auto">
+      <section className="flex-grow flex flex-col items-center justify-center w-full my-4 sm:my-8 max-w-4xl mx-auto">
         {metasError && (
           <div role="alert" className="mb-4 border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-900 max-w-xl text-center">
             <strong>No se pudieron cargar tus datos:</strong> {metasError}
@@ -238,7 +238,7 @@ function HomeContent() {
           </div>
         ) : (
           goals.filter((g) => g.state === "activa").length > 0 && (
-            <div className={`mb-4 inline-flex items-center gap-2 border border-zinc-200 px-3.5 py-1 bg-white transition-colors duration-75 ${isTimerActive ? "opacity-60" : "hover:border-zinc-300"}`}>
+            <div className={`mb-4 max-w-full inline-flex items-center gap-2 border border-zinc-200 px-3.5 py-1 bg-white transition-colors duration-75 ${isTimerActive ? "opacity-60" : "hover:border-zinc-300"}`}>
               <GoalIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
               <select
                 value=""
@@ -248,7 +248,7 @@ function HomeContent() {
                     router.push(`/?meta=${e.target.value}`);
                   }
                 }}
-                className={`bg-transparent text-xs font-medium text-zinc-600 focus:outline-none pr-1 ${
+                className={`min-w-0 text-ellipsis bg-transparent text-xs font-medium text-zinc-600 focus:outline-none pr-1 ${
                   isTimerActive ? "cursor-not-allowed opacity-50" : "cursor-pointer"
                 }`}
                 title={isTimerActive ? "No puedes cambiar de meta con una sesión activa" : "Asignar meta a esta sesión"}
@@ -349,7 +349,7 @@ function HomeContent() {
 
 export default function Home() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-white" />}>
+    <Suspense fallback={<main className="min-h-dvh bg-white" />}>
       <HomeContent />
     </Suspense>
   );

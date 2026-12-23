@@ -50,7 +50,7 @@ export default function AuthForm({ mode }) {
   };
 
   return (
-    <main className="min-h-screen bg-white text-zinc-900 flex items-center justify-center p-5">
+    <main className="min-h-dvh bg-white text-zinc-900 flex items-center justify-center p-5">
       <div className="w-full max-w-sm flex flex-col gap-5">
         <h1 className="text-2xl font-semibold">{title}</h1>
 
@@ -97,7 +97,7 @@ export default function AuthForm({ mode }) {
                 type="button"
                 disabled
                 title="Todavía no disponible"
-                className="self-start text-xs text-zinc-400 cursor-not-allowed"
+                className="self-start text-left text-xs text-zinc-400 cursor-not-allowed"
               >
                 ¿Olvidaste tu contraseña? (no disponible)
               </button>
