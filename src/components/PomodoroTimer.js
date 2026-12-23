@@ -441,12 +441,12 @@ export default function PomodoroTimer({
   return (
     <div className="flex flex-col items-center relative w-full max-w-md mx-auto">
       {/* Indicadores de ciclo segmentados y minimalistas */}
-      <div className="flex items-center gap-2 mb-8" aria-label="Progreso de ciclos">
+      <div className="flex items-center gap-2 mb-5 sm:mb-8" aria-label="Progreso de ciclos">
         {renderCycles()}
       </div>
 
       {/* Círculo del Temporizador con Anillo Radial SVG */}
-      <div className="relative w-72 h-72 sm:w-80 sm:h-80 md:w-88 md:h-88 flex items-center justify-center">
+      <div className="relative w-[min(18rem,75vw)] h-[min(18rem,75vw)] sm:w-80 sm:h-80 md:w-88 md:h-88 flex items-center justify-center">
         <svg className="w-full h-full transform -rotate-90" viewBox="0 0 300 300">
           <circle
             cx="150"
@@ -480,7 +480,11 @@ export default function PomodoroTimer({
               : "Descanso Largo"}
           </span>
 
-          <span className="text-6xl sm:text-7xl md:text-8xl font-mono font-light tracking-tight text-zinc-900 tabular-nums">
+          <span
+            className={`${
+              timeLeft >= 3600 ? "text-4xl sm:text-5xl md:text-6xl" : "text-6xl sm:text-7xl md:text-8xl"
+            } font-mono font-light tracking-tight text-zinc-900 tabular-nums`}
+          >
             {formatTime(timeLeft)}
           </span>
 
@@ -496,12 +500,12 @@ export default function PomodoroTimer({
       </div>
 
       {/* Barra de Controles Ergonómica */}
-      <div className="flex items-center gap-2.5 mt-8 flex-wrap justify-center">
+      <div className="flex items-center gap-2 sm:gap-2.5 mt-6 sm:mt-8 flex-wrap justify-center">
         {!isRunning && isFullTime ? (
           <>
             <button
               onClick={startTimer}
-              className="flex items-center gap-2 bg-zinc-900 text-white px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
+              className="flex items-center gap-2 bg-zinc-900 text-white px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
             >
               <PlayIcon className="w-4 h-4 fill-current" />
               <span>
@@ -517,7 +521,7 @@ export default function PomodoroTimer({
             {isActive && (
               <button
                 onClick={handleResetRequest}
-                className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
+                className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
                 title="Reiniciar temporizador"
               >
                 <RotateCcwIcon className="w-4 h-4" />
@@ -529,14 +533,14 @@ export default function PomodoroTimer({
           <>
             <button
               onClick={toggleTimer}
-              className="flex items-center gap-2 bg-zinc-900 text-white px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
+              className="flex items-center gap-2 bg-zinc-900 text-white px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
             >
               <PauseIcon className="w-4 h-4 fill-current" />
               <span>Pausar</span>
             </button>
             <button
               onClick={handleSkipPhase}
-              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
+              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
               title="Avanzar a la siguiente fase"
             >
               <SkipForwardIcon className="w-4 h-4" />
@@ -544,7 +548,7 @@ export default function PomodoroTimer({
             </button>
             <button
               onClick={handleResetRequest}
-              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
+              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
               title="Reiniciar temporizador"
             >
               <RotateCcwIcon className="w-4 h-4" />
@@ -555,14 +559,14 @@ export default function PomodoroTimer({
           <>
             <button
               onClick={toggleTimer}
-              className="flex items-center gap-2 bg-zinc-900 text-white px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
+              className="flex items-center gap-2 bg-zinc-900 text-white px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-800 transition-colors duration-75 shadow-xs cursor-pointer border border-zinc-900"
             >
               <PlayIcon className="w-4 h-4 fill-current" />
               <span>Reanudar</span>
             </button>
             <button
               onClick={handleSkipPhase}
-              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
+              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
               title="Avanzar a la siguiente fase"
             >
               <SkipForwardIcon className="w-4 h-4" />
@@ -570,7 +574,7 @@ export default function PomodoroTimer({
             </button>
             <button
               onClick={handleResetRequest}
-              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
+              className="flex items-center gap-1.5 border border-zinc-200 text-zinc-600 px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium hover:bg-zinc-50 hover:text-zinc-900 transition-colors duration-75 cursor-pointer"
               title="Reiniciar temporizador"
             >
               <RotateCcwIcon className="w-4 h-4" />

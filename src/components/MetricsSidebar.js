@@ -159,7 +159,7 @@ export default function MetricsSidebar({ onClose }) {
       onClick={handleClose}
     >
       <div
-        className={`bg-white text-zinc-900 border-r border-zinc-200 w-full max-w-3xl lg:max-w-4xl h-full p-6 sm:p-8 flex flex-col justify-between overflow-y-auto font-mono ${
+        className={`bg-white text-zinc-900 border-r border-zinc-200 w-full max-w-3xl lg:max-w-4xl h-full p-4 sm:p-8 flex flex-col justify-between overflow-y-auto font-mono ${
           isClosing ? "animate-slide-out-left" : "animate-slide-in-left"
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -181,7 +181,7 @@ export default function MetricsSidebar({ onClose }) {
               className="border border-zinc-200 bg-white hover:bg-zinc-50 p-1.5 text-zinc-600 hover:text-zinc-900 transition-colors duration-75 cursor-pointer text-xs"
               aria-label="Cerrar métricas"
             >
-              [esc] ✕
+              <span className="pointer-coarse:hidden">[esc] </span>✕
             </button>
           </div>
 
@@ -206,7 +206,7 @@ export default function MetricsSidebar({ onClose }) {
                 </span>
               </p>
             </div>
-            <div className="border border-zinc-200 bg-zinc-50/50 p-3.5">
+            <div className="col-span-2 sm:col-span-1 border border-zinc-200 bg-zinc-50/50 p-3.5">
               <p className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">
                 Pomodoros completados
               </p>
