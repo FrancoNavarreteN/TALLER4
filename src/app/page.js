@@ -166,7 +166,7 @@ function HomeContent() {
             </Link>
           )}
         </div>
-
+        <div className="flex items-center gap-2" >
         <button
           onClick={() => {
             if (!isTimerActive) {
@@ -195,6 +195,7 @@ function HomeContent() {
         >
           <span>{darkMode ? "Modo dia" : "Modo noche"}</span>
         </button>
+        </div>
 
       </header>
 
