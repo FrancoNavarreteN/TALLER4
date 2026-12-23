@@ -32,7 +32,7 @@ export default function MetricsSidebar({ onClose }) {
   const [hoveredDay, setHoveredDay] = useState(null);
   const [hoveredSubject, setHoveredSubject] = useState(null);
   const [isClosing, setIsClosing] = useState(false);
-  const { goals, generalGoal } = useMetas();
+  const { goals, generalGoal, completedCount } = useMetas();
 
   // Lista combinada de metas y estudio general para telemetría completa
   const allGoals = useMemo(() => {
@@ -186,7 +186,7 @@ export default function MetricsSidebar({ onClose }) {
           </div>
 
           {/* Tarjetas de Resumen estilo OpenCode Data */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div className="border border-zinc-200 bg-zinc-50/50 p-3.5">
               <p className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">
                 Total acumulado
@@ -205,6 +205,12 @@ export default function MetricsSidebar({ onClose }) {
                   ({daysStudied}/14 d)
                 </span>
               </p>
+            </div>
+            <div className="border border-zinc-200 bg-zinc-50/50 p-3.5">
+              <p className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">
+                Pomodoros completados
+              </p>
+              <p className="text-2xl font-semibold text-zinc-900">{completedCount}</p>
             </div>
           </div>
 
