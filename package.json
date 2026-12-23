@@ -9,6 +9,7 @@
     "lint": "eslint",
     "db:dev": "node db/dev.mjs",
     "db:migrate": "node --env-file-if-exists=.env.local db/migrate.mjs",
+    "db:seed-demo": "node --env-file-if-exists=.env.local db/seed-demo.mjs",
     "test": "next build && node --test test/*.test.mjs"
   },
   "dependencies": {

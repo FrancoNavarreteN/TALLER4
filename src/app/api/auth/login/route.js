@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import {
-  clearAttempts, clientIp, createSession, limitAttempts, parseCredentials, verifyPassword,
+  clearAttempts, clientIp, createSession, limitAttempts, parseCredentials,
 } from "../../../../lib/auth";
+import { verifyPassword } from "../../../../lib/password.mjs";
 import { HttpError, readBody, route } from "../../../../lib/api";
 import { query } from "../../../../lib/db";
 

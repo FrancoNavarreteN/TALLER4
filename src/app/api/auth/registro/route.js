@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { clientIp, createSession, hashPassword, limitAttempts, parseCredentials } from "../../../../lib/auth";
+import { clientIp, createSession, limitAttempts, parseCredentials } from "../../../../lib/auth";
+import { hashPassword } from "../../../../lib/password.mjs";
 import { HttpError, readBody, route } from "../../../../lib/api";
 import { query } from "../../../../lib/db";
 
@@ -12,6 +13,9 @@ export const POST = route(async (request) => {
     throw new HttpError(400, "La contraseña debe tener entre 10 y 128 caracteres.");
   }
   await limitAttempts(`registro:${clientIp(request)}`, 30, 60);
+
+  // "prueba" es la cuenta de demostración: db/seed-demo.mjs reemplaza sus datos
+  if (username === "prueba") throw new HttpError(409, "Ese nombre de usuario ya está en uso.");
 
   const { rows } = await query(
     `INSERT INTO users (username, password_hash) VALUES ($1, $2)
