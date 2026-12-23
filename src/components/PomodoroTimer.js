@@ -202,10 +202,10 @@ export default function PomodoroTimer({ studyTime, breakTime, cycles, onActiveCh
 
       {/* Círculo del Temporizador */}
       <div 
-        className="w-80 h-80 md:w-[28rem] md:h-[28rem] border-2 border-black rounded-full flex flex-col items-center justify-center transition-colors duration-500" 
+        className="w-72 h-72 sm:w-80 sm:h-80 md:w-[28rem] md:h-[28rem] border-2 border-black rounded-full flex flex-col items-center justify-center transition-colors duration-500" 
         style={{ backgroundColor: mode === "Descanso" ? "#e0f2fe" : "transparent" }}
       >
-        <span className="text-sm md:text-lg tracking-widest uppercase mb-6 font-semibold">
+        <span className="text-xs sm:text-sm md:text-lg text-center px-6 tracking-widest uppercase mb-4 md:mb-6 font-semibold">
           {mode === "Estudio" ? `Modo Estudio (Ciclo ${currentCycle}/${cycles})` : `Descanso (Ciclo ${currentCycle}/${cycles})`}
         </span>
         <span className="text-6xl md:text-8xl mb-2 font-mono">{formatTime(timeLeft)}</span>
@@ -252,7 +252,7 @@ export default function PomodoroTimer({ studyTime, breakTime, cycles, onActiveCh
         <div className="mt-8 flex gap-4">
           <button 
             onClick={startTimer}
-            className="border-2 border-black rounded-full px-8 py-3 text-2xl hover:bg-black hover:text-white transition-colors cursor-pointer"
+            className="border-2 border-black rounded-full px-6 py-2.5 text-xl sm:px-8 sm:py-3 sm:text-2xl hover:bg-black hover:text-white transition-colors cursor-pointer"
           >
             {mode === "Descanso" ? "Comenzar Descanso" : currentCycle > 1 ? "Comenzar Estudio" : "Comenzar"}
           </button>
