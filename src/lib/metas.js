@@ -97,13 +97,32 @@ export function formatHours(h) {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/0$/, "");
 }
 
+// Etiquetas: limpia una lista de textos (sin # inicial, sin espacios repetidos, máx. 20 caracteres),
+// elimina repetidas ignorando mayúsculas y respeta el máximo permitido por meta //
+export const MAX_TAGS = 5;
+export const MAX_TAG_LENGTH = 20;
+
+export function normalizeTags(list, max = MAX_TAGS) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const tag = String(raw).replace(/^#+/, "").replace(/\s+/g, " ").trim().slice(0, MAX_TAG_LENGTH).trim();
+    const key = tag.toLowerCase();
+    if (!tag || seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
 // Hook personalizado para manejar el estado de metas, incluyendo agregar, 
 // eliminar, registrar horas y deshacer registros del día actual //
 export function useMetas() {
   const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const data = useMemo(() => parse(raw), [raw]);
 
-  const addGoal = useCallback(({ name, goalHours, deadline }) => {
+  const addGoal = useCallback(({ name, goalHours, deadline, tags = [] }) => {
     const current = parse(getSnapshot());
     const goal = {
       id: Date.now(),
@@ -111,6 +130,7 @@ export function useMetas() {
       goalHours: Number(goalHours),
       created: new Date().toISOString(),
       deadline: deadline || null,
+      tags: normalizeTags(tags),
     };
     write({ ...current, goals: [goal, ...current.goals] });
   }, []);
@@ -143,6 +163,15 @@ export function useMetas() {
     });
   }, []);
 
+  // Cambia las etiquetas de una meta ya creada //
+  const updateTags = useCallback((goalId, tags) => {
+    const current = parse(getSnapshot());
+    write({
+      ...current,
+      goals: current.goals.map((g) => (g.id === goalId ? { ...g, tags: normalizeTags(tags) } : g)),
+    });
+  }, []);
+
   // Metas con su progreso ya calculado
   const goals = useMemo(() => {
     const today = dayKey();
@@ -157,6 +186,7 @@ export function useMetas() {
       const overdue = !completed && goal.deadline && goal.deadline < today;
       return {
         ...goal,
+        tags: normalizeTags(goal.tags),
         doneHours,
         byDay,
         todayHours: byDay[today] || 0,
@@ -165,5 +195,5 @@ export function useMetas() {
     });
   }, [data]);
 
-  return { goals, addGoal, deleteGoal, logHours, undoToday };
+  return { goals, addGoal, deleteGoal, logHours, undoToday, updateTags };
 }
