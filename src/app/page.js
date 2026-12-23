@@ -314,6 +314,7 @@ function HomeContent() {
           onActiveChange={handleActiveChange}
           onStudyCompleted={handleStudyCompleted}
           activeGoal={activeGoal}
+          darkMode={darkMode}
         />
       </section>
 
@@ -327,6 +328,8 @@ function HomeContent() {
           setBreakTime={handleSetBreakTime}
           cycles={cycles}
           setCycles={handleSetCycles}
+          darkMode={darkMode}
+          setDarkMode={setDarkMode}
         />
       )}
 
@@ -334,6 +337,7 @@ function HomeContent() {
       {showMetrics && (
         <MetricsSidebar
           onClose={() => setShowMetrics(false)}
+          darkMode={darkMode}
         />
       )}
     </main>
