@@ -7,7 +7,6 @@ const DAYS = 180;
 const DAY_MS = 86_400_000;
 if (!process.env.DATABASE_URL) throw new Error("Falta DATABASE_URL.");
 const password = process.env.DEMO_PASSWORD || randomBytes(9).toString("base64url");
-if (password.length < 10) throw new Error("DEMO_PASSWORD debe tener al menos 10 caracteres.");
 
 // Aleatorio con semilla fija: siempre genera el mismo historial
 let state = 42;
