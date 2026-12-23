@@ -26,6 +26,7 @@ export default function ConfigSidebar({
   setBreakTime,
   cycles,
   setCycles,
+  darkMode,
 }) {
   const [isClosing, setIsClosing] = useState(false);
 
@@ -57,26 +58,28 @@ export default function ConfigSidebar({
       onClick={handleClose}
     >
       <div
-        className={`bg-white border-l border-zinc-200 w-full max-w-md h-full p-6 sm:p-8 flex flex-col justify-between overflow-y-auto rounded-none font-mono ${
+        className={`w-full max-w-md h-full p-6 sm:p-8 flex flex-col justify-between overflow-y-auto rounded-none font-mono border-l ${
+  darkMode ? "bg-zinc-950 border-zinc-800 text-white" : "bg-white border-zinc-200 text-zinc-900"
+} ${
           isClosing ? "animate-slide-out-right" : "animate-slide-in-right"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-col gap-6">
           {/* Sidebar Header */}
-          <div className="flex justify-between items-center border-b border-zinc-200 pb-4">
+          <div className={`flex justify-between items-center border-b pb-4 ${darkMode ? "border-zinc-800" : "border-zinc-200"}`}>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-zinc-900 flex items-center gap-1.5 font-mono">
+              <h2 className={`text-base sm:text-lg font-bold flex items-center gap-1.5 font-mono ${darkMode ? "text-white" : "text-zinc-900"}`}>
                 <span className="text-[#51a2ff]">#</span>
                 <span>Configuración.</span>
               </h2>
-              <p className="text-xs text-zinc-500 mt-0.5">
+              <p className={`text-xs mt-0.5 ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>
                 Personaliza los intervalos de tu temporizador
               </p>
             </div>
             <button
               onClick={handleClose}
-              className="border border-zinc-200 p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 transition-colors duration-75 cursor-pointer rounded-none"
+              className={`border p-1.5 transition-colors duration-75 cursor-pointer rounded-none ${darkMode ? "border-zinc-700 text-zinc-400 hover:text-white hover:bg-zinc-800" : "border-zinc-200 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50"}`}
               aria-label="Cerrar configuración"
             >
               <CloseIcon className="w-4 h-4" />
@@ -86,10 +89,10 @@ export default function ConfigSidebar({
           {/* 1. Duración de Estudio */}
           <div className="flex flex-col gap-2.5">
             <div className="flex justify-between items-center">
-              <label className="text-xs font-semibold text-zinc-700 tracking-wide">
+              <label className={`text-xs font-semibold tracking-wide ${darkMode ? "text-zinc-300" : "text-zinc-700"}`}>
                 Tiempo de estudio
               </label>
-              <span className="text-xs font-mono text-zinc-500">{studyTime} min</span>
+              <span className={`text-xs font-mono ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>{studyTime} min</span>
             </div>
 
             {/* Presets rápidos */}
@@ -101,8 +104,12 @@ export default function ConfigSidebar({
                   onClick={() => setStudyTime(preset)}
                   className={`py-1.5 text-xs font-mono font-medium border rounded-none transition-colors duration-75 cursor-pointer ${
                     Number(studyTime) === preset
-                      ? "bg-zinc-900 text-white border-zinc-900"
-                      : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                      ? darkMode
+                        ? "bg-white text-zinc-900 border-white"
+                        : "bg-zinc-900 text-white border-zinc-900"
+                      : darkMode
+                        ? "bg-zinc-900 border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+                        : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
                   }`}
                 >
                   {preset}m
@@ -111,12 +118,12 @@ export default function ConfigSidebar({
             </div>
 
             {/* Stepper numérico */}
-            <div className="flex justify-between items-center border border-zinc-200 p-2.5 bg-zinc-50/50 rounded-none">
-              <span className="text-xs font-medium text-zinc-600">Ajuste manual</span>
+            <div className={`flex justify-between items-center border p-2.5 rounded-none ${darkMode ? "border-zinc-700 bg-zinc-900" : "border-zinc-200 bg-zinc-50/50"}`}>
+              <span className={`text-xs font-medium ${darkMode ? "text-zinc-400" : "text-zinc-600"}`}>Ajuste manual</span>
               <div className="flex items-center border border-zinc-200 bg-white px-2 py-1 rounded-none">
                 <button
                   onClick={() => setStudyTime(Math.max(1, (Number(studyTime) || 25) - 1))}
-                  className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
+                  className={`w-7 h-7 flex items-center justify-center transition-colors cursor-pointer rounded-none ${darkMode ? "text-zinc-400 hover:text-white" : "text-zinc-500 hover:text-zinc-900"}`}
                   type="button"
                   aria-label="Disminuir tiempo de estudio"
                 >
@@ -139,11 +146,11 @@ export default function ConfigSidebar({
                   onBlur={() => {
                     if (!studyTime || Number(studyTime) < 1) setStudyTime(25);
                   }}
-                  className="font-mono text-sm font-semibold w-10 text-center bg-transparent focus:outline-none text-zinc-900 rounded-none"
+                  className={`font-mono text-sm font-semibold w-10 text-center bg-transparent focus:outline-none rounded-none ${darkMode ? "text-white" : "text-zinc-900"}`}
                 />
                 <button
                   onClick={() => setStudyTime(Math.min(180, (Number(studyTime) || 25) + 1))}
-                  className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
+                  className={`w-7 h-7 flex items-center justify-center transition-colors cursor-pointer rounded-none ${darkMode ? "text-zinc-400 hover:text-white" : "text-zinc-500 hover:text-zinc-900"}`}
                   type="button"
                   aria-label="Aumentar tiempo de estudio"
                 >
@@ -156,10 +163,10 @@ export default function ConfigSidebar({
           {/* 2. Duración de Descanso */}
           <div className="flex flex-col gap-2.5">
             <div className="flex justify-between items-center">
-              <label className="text-xs font-semibold text-zinc-700 tracking-wide">
+              <label className={`text-xs font-semibold tracking-wide ${darkMode ? "text-zinc-300" : "text-zinc-700"}`}>
                 Tiempo de descanso
               </label>
-              <span className="text-xs font-mono text-zinc-500">{breakTime} min</span>
+              <span className={`text-xs font-mono ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>{breakTime} min</span>
             </div>
 
             {/* Presets rápidos */}
@@ -171,8 +178,12 @@ export default function ConfigSidebar({
                   onClick={() => setBreakTime(preset)}
                   className={`py-1.5 text-xs font-mono font-medium border rounded-none transition-colors duration-75 cursor-pointer ${
                     Number(breakTime) === preset
-                      ? "bg-zinc-900 text-white border-zinc-900"
-                      : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                      ? darkMode
+    ? "bg-white text-zinc-900 border-white"
+    : "bg-zinc-900 text-white border-zinc-900"
+  : darkMode
+    ? "bg-zinc-900 border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+    : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
                   }`}
                 >
                   {preset}m
@@ -181,12 +192,12 @@ export default function ConfigSidebar({
             </div>
 
             {/* Stepper numérico */}
-            <div className="flex justify-between items-center border border-zinc-200 p-2.5 bg-zinc-50/50 rounded-none">
-              <span className="text-xs font-medium text-zinc-600">Ajuste manual</span>
+            <div className={`flex justify-between items-center border p-2.5 rounded-none ${darkMode ? "border-zinc-700 bg-zinc-900" : "border-zinc-200 bg-zinc-50/50"}`}>
+              <span className={`text-xs font-medium ${darkMode ? "text-zinc-400" : "text-zinc-600"}`}>Ajuste manual</span>
               <div className="flex items-center border border-zinc-200 bg-white px-2 py-1 rounded-none">
                 <button
                   onClick={() => setBreakTime(Math.max(1, (Number(breakTime) || 5) - 1))}
-                  className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
+                  className={`w-7 h-7 flex items-center justify-center transition-colors cursor-pointer rounded-none ${darkMode ? "text-zinc-400 hover:text-white" : "text-zinc-500 hover:text-zinc-900"}`}
                   type="button"
                   aria-label="Disminuir tiempo de descanso"
                 >
@@ -209,11 +220,11 @@ export default function ConfigSidebar({
                   onBlur={() => {
                     if (!breakTime || Number(breakTime) < 1) setBreakTime(5);
                   }}
-                  className="font-mono text-sm font-semibold w-10 text-center bg-transparent focus:outline-none text-zinc-900 rounded-none"
+                  className={`font-mono text-sm font-semibold w-10 text-center bg-transparent focus:outline-none rounded-none ${darkMode ? "text-white" : "text-zinc-900"}`}
                 />
                 <button
                   onClick={() => setBreakTime(Math.min(60, (Number(breakTime) || 5) + 1))}
-                  className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
+                  className={`w-7 h-7 flex items-center justify-center transition-colors cursor-pointer rounded-none ${darkMode ? "text-zinc-400 hover:text-white" : "text-zinc-500 hover:text-zinc-900"}`}
                   type="button"
                   aria-label="Aumentar tiempo de descanso"
                 >
@@ -226,10 +237,10 @@ export default function ConfigSidebar({
           {/* 3. Número de Ciclos */}
           <div className="flex flex-col gap-2.5">
             <div className="flex justify-between items-center">
-              <label className="text-xs font-semibold text-zinc-700 tracking-wide">
+              <label className={`text-xs font-semibold tracking-wide ${darkMode ? "text-zinc-300" : "text-zinc-700"}`}>
                 Ciclos por sesión
               </label>
-              <span className="text-xs font-mono text-zinc-500">{cycles} ciclos</span>
+              <span className={`text-xs font-mono ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>{cycles} ciclos</span>
             </div>
 
             {/* Presets rápidos */}
@@ -241,7 +252,11 @@ export default function ConfigSidebar({
                   onClick={() => setCycles(preset)}
                   className={`py-1.5 text-xs font-mono font-medium border rounded-none transition-colors duration-75 cursor-pointer ${
                     Number(cycles) === preset
-                      ? "bg-zinc-900 text-white border-zinc-900"
+                    ? darkMode
+                      ? "bg-white text-zinc-900 border-white"
+                      : "bg-zinc-900 text-white border-zinc-900"
+                    : darkMode
+                      ? "bg-zinc-900 border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white"
                       : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
                   }`}
                 >
@@ -251,12 +266,12 @@ export default function ConfigSidebar({
             </div>
 
             {/* Stepper numérico */}
-            <div className="flex justify-between items-center border border-zinc-200 p-2.5 bg-zinc-50/50 rounded-none">
-              <span className="text-xs font-medium text-zinc-600">Ajuste manual</span>
+            <div className={`flex justify-between items-center border p-2.5 rounded-none ${darkMode ? "border-zinc-700 bg-zinc-900" : "border-zinc-200 bg-zinc-50/50"}`}>
+              <span className={`text-xs font-medium ${darkMode ? "text-zinc-400" : "text-zinc-600"}`}>Ajuste manual</span>
               <div className="flex items-center border border-zinc-200 bg-white px-2 py-1 rounded-none">
                 <button
                   onClick={() => setCycles(Math.max(1, (Number(cycles) || 4) - 1))}
-                  className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
+                  className={`w-7 h-7 flex items-center justify-center transition-colors cursor-pointer rounded-none ${darkMode ? "text-zinc-400 hover:text-white" : "text-zinc-500 hover:text-zinc-900"}`}
                   type="button"
                   aria-label="Disminuir número de ciclos"
                 >
@@ -279,11 +294,11 @@ export default function ConfigSidebar({
                   onBlur={() => {
                     if (!cycles || Number(cycles) < 1) setCycles(4);
                   }}
-                  className="font-mono text-sm font-semibold w-10 text-center bg-transparent focus:outline-none text-zinc-900 rounded-none"
+                  className={`font-mono text-sm font-semibold w-10 text-center bg-transparent focus:outline-none rounded-none ${darkMode ? "text-white" : "text-zinc-900"}`}
                 />
                 <button
                   onClick={() => setCycles(Math.min(12, (Number(cycles) || 4) + 1))}
-                  className="w-7 h-7 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer rounded-none"
+                  className={`w-7 h-7 flex items-center justify-center transition-colors cursor-pointer rounded-none ${darkMode ? "text-zinc-400 hover:text-white" : "text-zinc-500 hover:text-zinc-900"}`}
                   type="button"
                   aria-label="Aumentar número de ciclos"
                 >
@@ -292,34 +307,14 @@ export default function ConfigSidebar({
               </div>
             </div>
           </div>
-
-          {/* 4. Integración de Música */}
-          <div className="flex flex-col gap-2 pt-2 border-t border-zinc-200">
-            <h3 className="text-xs font-semibold text-zinc-700 tracking-wide font-mono">
-              Música
-            </h3>
-            <div className="flex justify-between items-center border border-zinc-200 p-3 bg-zinc-50/50 rounded-none">
-              <div className="flex flex-col">
-                <span className="text-xs font-medium text-zinc-800">
-                  Spotify / Apple Music
-                </span>
-              </div>
-              <button
-                disabled
-                className="border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-400 cursor-not-allowed rounded-none"
-              >
-                Conectar
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Footer info */}
-        <div className="pt-6 border-t border-zinc-200 flex justify-between items-center text-xs text-zinc-400">
+        <div className={`pt-6 border-t flex justify-between items-center text-xs ${darkMode ? "border-zinc-800 text-zinc-500" : "border-zinc-200 text-zinc-400"}`}>
           <span>Cambios guardados automáticamente</span>
           <button
             onClick={handleClose}
-            className="border border-zinc-900 bg-zinc-900 text-white px-4 py-1.5 text-xs font-medium hover:bg-zinc-800 transition-colors cursor-pointer rounded-none"
+            className={`border px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer rounded-none ${darkMode ? "border-white bg-white text-zinc-900 hover:bg-zinc-200" : "border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800"}`}
           >
             Listo
           </button>
