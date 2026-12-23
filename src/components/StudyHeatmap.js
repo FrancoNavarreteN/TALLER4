@@ -49,10 +49,12 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
   const heatmapRef = useRef(null);
   const containerRef = useRef(null);
 
-  // Calcular escala responsive para evitar scroll horizontal
+  // En pantallas anchas se escala para caber; en celular se desliza y parte en lo más reciente
   useEffect(() => {
     const updateScale = () => {
-      if (containerRef.current && heatmapRef.current) {
+      if (window.innerWidth < 640) {
+        setScale(1);
+      } else if (containerRef.current && heatmapRef.current) {
         const containerWidth = containerRef.current.clientWidth;
         const heatmapWidth = heatmapRef.current.scrollWidth;
         // 32px = padding izquierdo (pl-8) + 16px margen aprox
@@ -62,6 +64,7 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
       }
     };
     updateScale();
+    if (containerRef.current) containerRef.current.scrollLeft = containerRef.current.scrollWidth;
     window.addEventListener("resize", updateScale);
     return () => window.removeEventListener("resize", updateScale);
   }, []);
@@ -172,8 +175,8 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
         </div>
       </div>
 
-      {/* Matriz Anual de 52 semanas tipo GitHub - Responsive sin scroll */}
-      <div className="pb-1" ref={containerRef}>
+      {/* Matriz Anual de 52 semanas tipo GitHub - se desliza solo en celular */}
+      <div className="pb-1 max-sm:overflow-x-auto" ref={containerRef}>
         <div 
           className="inline-flex flex-col gap-1" 
           style={{ 
@@ -236,7 +239,7 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
               {/* Tooltip flotante posicionado absolutamente */}
               {hoveredCell && (
                 <div
-                  className="absolute bg-white text-zinc-900 p-2.5 text-xs shadow-md z-20 border border-zinc-200 pointer-events-none transform -translate-x-1/2"
+                  className="hidden sm:block absolute bg-white text-zinc-900 p-2.5 text-xs shadow-md z-20 border border-zinc-200 pointer-events-none transform -translate-x-1/2"
                   style={{ left: `${tooltipPosition.x}px`, top: `${tooltipPosition.y}px` }}
                 >
                   <div className="flex justify-between items-baseline gap-4 border-b border-zinc-100 pb-1">
@@ -274,6 +277,13 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
           </div>
         </div>
       </div>
+
+      {/* En celular el detalle va aquí: el recuadro flotante quedaría cortado */}
+      <p className="sm:hidden text-[11px] text-zinc-600">
+        {hoveredCell
+          ? `${formatDateFull(hoveredCell.date)}: ${formatHours(hoveredCell.hours)}`
+          : "Desliza para ver más y toca un día."}
+      </p>
 
       {/* Leyenda en escala de rojos tipo GitHub */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200 text-[11px] text-zinc-500 font-mono">

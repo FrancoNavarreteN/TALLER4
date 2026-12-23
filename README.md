@@ -41,6 +41,10 @@ Aplicación web de gestión de tiempo basada en la técnica **Pomodoro**, con cu
    npm run dev
    ```
 
+### Probar desde un celular
+
+Con el computador y el celular en la misma red wifi, abre en el celular la dirección `Network` que muestra `npm run dev` (por ejemplo, `http://192.168.1.20:3000`). Si cambias de red, reinicia `npm run dev`.
+
 ### Comandos
 
 | Comando | Uso |

@@ -57,7 +57,7 @@ export default function ConfigSidebar({
       onClick={handleClose}
     >
       <div
-        className={`bg-white border-l border-zinc-200 w-full max-w-md h-full p-6 sm:p-8 flex flex-col justify-between overflow-y-auto rounded-none font-mono ${
+        className={`bg-white border-l border-zinc-200 w-full max-w-md h-full p-5 sm:p-8 flex flex-col justify-between overflow-y-auto rounded-none font-mono ${
           isClosing ? "animate-slide-out-right" : "animate-slide-in-right"
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -76,7 +76,7 @@ export default function ConfigSidebar({
             </div>
             <button
               onClick={handleClose}
-              className="border border-zinc-200 p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 transition-colors duration-75 cursor-pointer rounded-none"
+              className="flex items-center justify-center border border-zinc-200 p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50 transition-colors duration-75 cursor-pointer rounded-none"
               aria-label="Cerrar configuración"
             >
               <CloseIcon className="w-4 h-4" />
