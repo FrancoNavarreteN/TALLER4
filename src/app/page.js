@@ -31,7 +31,7 @@ function useConfig() {
           });
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -57,7 +57,7 @@ function HomeContent() {
   const [showConfig, setShowConfig] = useState(false);
   const [showMetrics, setShowMetrics] = useState(false);
   const [isTimerActive, setIsTimerActive] = useState(false);
-
+  const [darkMode, setDarkMode] = useState(false);
   // Configuración sincronizada y persistente
   const { config, updateConfig } = useConfig();
   const studyTime = config.studyTime;
@@ -119,7 +119,11 @@ function HomeContent() {
   }, [goals, metaId, logHours]);
 
   return (
-    <main className="min-h-screen bg-white text-zinc-900 flex flex-col p-5 sm:p-8 font-sans relative selection:bg-zinc-900 selection:text-white">
+    <main className={`min-h-screen flex flex-col p-5 sm:p-8 font-sans relative transition-colors duration-300 selection:bg-zinc-900 selection:text-white 
+      ${darkMode
+        ? "bg-zinc-950 text-white"
+        : "bg-white text-zinc-900"
+      }`}>
       {/* Top Header */}
       <header className="max-w-4xl mx-auto w-full flex justify-between items-center pb-2">
         {/* Botones de navegación agrupados a la izquierda (bloqueados durante sesión de pomodoro) */}
@@ -132,11 +136,10 @@ function HomeContent() {
               }
             }}
             disabled={isTimerActive}
-            className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
-              isTimerActive
+            className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${isTimerActive
                 ? "opacity-40 cursor-not-allowed text-zinc-400 border-zinc-100"
                 : "cursor-pointer text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
-            }`}
+              }`}
             title={isTimerActive ? "Bloqueado mientras el bloque de pomodoro está en curso" : "Ver métricas de estudio"}
           >
             <ChartIcon className="w-4 h-4 text-zinc-600 shrink-0" />
@@ -172,16 +175,27 @@ function HomeContent() {
             }
           }}
           disabled={isTimerActive}
-          className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
-            isTimerActive
+          className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${isTimerActive
               ? "opacity-40 cursor-not-allowed text-zinc-400 border-zinc-100"
               : "cursor-pointer text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
-          }`}
+            }`}
           title={isTimerActive ? "Bloqueado mientras el bloque de pomodoro está en curso" : "Configurar duraciones"}
         >
           <SettingsIcon className="w-4 h-4 text-zinc-600 shrink-0" />
           <span>Configuración</span>
         </button>
+
+        <button
+          onClick={() => setDarkMode(!darkMode)}
+          className={`flex items-center gap-2 border px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors 
+            ${darkMode
+              ? "border-zinc-700 text-white hover:bg-zinc-800"
+              : "border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+            }`}
+        >
+          <span>{darkMode ? "Modo dia" : "Modo noche"}</span>
+        </button>
+
       </header>
 
       {/* Main Content Area */}
@@ -231,9 +245,8 @@ function HomeContent() {
                     router.push(`/?meta=${e.target.value}`);
                   }
                 }}
-                className={`bg-transparent text-xs font-medium text-zinc-600 focus:outline-none pr-1 ${
-                  isTimerActive ? "cursor-not-allowed opacity-50" : "cursor-pointer"
-                }`}
+                className={`bg-transparent text-xs font-medium text-zinc-600 focus:outline-none pr-1 ${isTimerActive ? "cursor-not-allowed opacity-50" : "cursor-pointer"
+                  }`}
                 title={isTimerActive ? "No puedes cambiar de meta con una sesión activa" : "Asignar meta a esta sesión"}
                 aria-label="Asignar meta a esta sesión"
               >
@@ -262,9 +275,8 @@ function HomeContent() {
                     type="button"
                     disabled={isTimerActive}
                     onClick={() => setUseAutoAdjust(false)}
-                    className={`ml-2 underline font-medium text-blue-700 hover:text-blue-950 ${
-                      isTimerActive ? "cursor-not-allowed opacity-40" : "cursor-pointer"
-                    }`}
+                    className={`ml-2 underline font-medium text-blue-700 hover:text-blue-950 ${isTimerActive ? "cursor-not-allowed opacity-40" : "cursor-pointer"
+                      }`}
                   >
                     Usar normal ({studyTime} min)
                   </button>
@@ -276,9 +288,8 @@ function HomeContent() {
                     type="button"
                     disabled={isTimerActive}
                     onClick={() => setUseAutoAdjust(true)}
-                    className={`ml-2 underline font-medium text-blue-700 hover:text-blue-950 ${
-                      isTimerActive ? "cursor-not-allowed opacity-40" : "cursor-pointer"
-                    }`}
+                    className={`ml-2 underline font-medium text-blue-700 hover:text-blue-950 ${isTimerActive ? "cursor-not-allowed opacity-40" : "cursor-pointer"
+                      }`}
                   >
                     Ajustar a {remainingMinutes} min
                   </button>
