@@ -4,11 +4,12 @@ import { useState, useEffect, useSyncExternalStore, useMemo } from "react";
 import Link from "next/link";
 import TagInput from "./TagInput";
 import { dayKey, daysBetween, formatHours, currentWeekDates } from "../lib/metas";
+import { TIMER_KEY } from "../lib/cuenta";
 import { PlayIcon, TrashIcon, UndoIcon, EditIcon, CheckIcon, LockIcon } from "./icons/Icons";
 
 function getActiveSessionSnapshot() {
   try {
-    return localStorage.getItem("pomodoro.timer.session.v1") ?? "";
+    return localStorage.getItem(TIMER_KEY) ?? "";
   } catch {
     return "";
   }
@@ -41,7 +42,7 @@ const STATE_LABEL = {
 /**
  * Tarjeta individual de una meta de estudio. Permite visualizar progreso, etiquetas, gráfico semanal,
  * iniciar sesión vinculada, registrar horas manuales (máximo 24 h diarias), editar inline,
- * deshacer registros de hoy y eliminar la meta (bloqueado si está en una sesión activa).
+ * deshacer los registros manuales de hoy y eliminar la meta (bloqueado si está en una sesión activa).
  */
 export default function MetaCard({
   goal,
@@ -548,11 +549,11 @@ export default function MetaCard({
                 <span>Editar</span>
               </button>
 
-              {goal.todayHours > 0 &&
+              {goal.todayManualHours > 0 &&
                 (confirmUndo ? (
                   <span className="flex items-center gap-1.5 text-xs">
                     <span className="text-zinc-600">
-                      ¿Borrar {formatHours(goal.todayHours)}?
+                      ¿Borrar {formatHours(goal.todayManualHours)} manuales?
                     </span>
                     <button
                       type="button"
@@ -577,7 +578,7 @@ export default function MetaCard({
                     type="button"
                     onClick={() => setConfirmUndo(true)}
                     className="flex items-center gap-1 hover:text-zinc-900 transition-colors cursor-pointer"
-                    title="Deshacer registros de hoy"
+                    title="Borra las horas agregadas a mano hoy; conserva las del temporizador"
                   >
                     <UndoIcon className="w-3.5 h-3.5" />
                     <span>Deshacer hoy</span>
