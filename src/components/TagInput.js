@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { MAX_TAGS, MAX_TAG_LENGTH, normalizeTags } from "../lib/metas";
+import { MAX_TAGS, MAX_TAG_LENGTH, normalizeTags } from "../lib/tags";
 
 //Esto esta para escribir las etiquetas, tambien a l apretar enter o coma las agrega,  y con espacio borras la ultima //
 export default function TagInput({ value, onChange, suggestions = [], placeholder = "Ej: trabajo, cocina", id }) {

@@ -6,8 +6,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import PomodoroTimer from "../components/PomodoroTimer";
 import ConfigSidebar from "../components/ConfigSidebar";
 import MetricsSidebar from "../components/MetricsSidebar";
-import { useMetas, formatHours } from "../lib/metas";
-import { logFrontendAction } from "../lib/logger";
+import { useMetas, formatHours, saveBlock } from "../lib/metas";
+import { logout } from "../lib/cuenta";
 import { ChartIcon, TargetIcon, SettingsIcon, GoalIcon } from "../components/icons/Icons";
 
 /**
@@ -83,12 +83,13 @@ function HomeContent() {
   // Metas y vinculación de sesión
   const searchParams = useSearchParams();
   const metaId = searchParams.get("meta");
-  const { goals, logHours, error: metasError } = useMetas();
+  const { user, guest, goals, error: metasError } = useMetas();
+  const isLocked = isTimerActive || guest; // métricas y metas necesitan una cuenta
   const activeGoal = goals.find((g) => String(g.id) === String(metaId));
 
   // Opción A: Ajuste inteligente de sesión si a la meta le queda menos tiempo que el bloque
   const remainingHours = activeGoal ? Math.max(0, activeGoal.goalHours - activeGoal.doneHours) : 0;
-  const remainingMinutes = Math.ceil(remainingHours * 60);
+  const remainingMinutes = Math.ceil(Math.round(remainingHours * 3600) / 60);
   const isGoalShort = Boolean(activeGoal && remainingMinutes > 0 && remainingMinutes < studyTime);
   const [useAutoAdjust, setUseAutoAdjust] = useState(true);
 
@@ -99,55 +100,48 @@ function HomeContent() {
   // Notificación de horas registradas
   const [loggedNotice, setLoggedNotice] = useState(null);
 
-  const handleStudyCompleted = useCallback(async (minutes) => {
-    const hours = minutes / 60;
-    const currentActive = goals.find((g) => String(g.id) === String(metaId));
-    try {
-      if (currentActive) {
-        await logHours(currentActive.id, hours);
-        setLoggedNotice(`¡Genial! Se registraron ${formatHours(hours)} en "${currentActive.name}".`);
-      } else {
-        // Si no se asignó meta o la meta fue eliminada, se resguardan las horas en Estudio General
-        await logHours("general", hours);
-        setLoggedNotice(`¡Genial! Se registraron ${formatHours(hours)} en Estudio general.`);
-      }
-      setTimeout(() => setLoggedNotice(null), 6000);
-    } catch (err) {
-      setLoggedNotice(`Error al guardar horas: ${err.message}`);
-      setTimeout(() => setLoggedNotice(null), 6000);
-    }
-  }, [goals, metaId, logHours]);
+  const handleBlockEnd = useCallback(async (block) => {
+    if (!block.userId) return; // sin cuenta no se guarda nada
+    const name = goals.find((g) => g.id === block.goalId)?.name;
+    const target = !block.goalId ? "Estudio general" : name ? `"${name}"` : "tu meta";
+    const time = formatHours(block.focusedSeconds / 3600);
+    const problem = await saveBlock(block);
+    setLoggedNotice(problem ?? `✓ Se registraron ${time} en ${target}.`);
+    setTimeout(() => setLoggedNotice(null), 6000);
+  }, [goals]);
+
+  // Al recuperar un bloque tras recargar, vuelve a mostrar la meta con la que empezó
+  const handleRestoreGoal = useCallback((goalId) => {
+    router.replace(`/?meta=${encodeURIComponent(goalId)}`);
+  }, [router]);
 
   return (
     <main className="min-h-screen bg-white text-zinc-900 flex flex-col p-5 sm:p-8 font-sans relative selection:bg-zinc-900 selection:text-white">
       {/* Top Header */}
-      <header className="max-w-4xl mx-auto w-full flex justify-between items-center pb-2">
+      <header className="max-w-4xl mx-auto w-full flex flex-wrap gap-2 justify-between items-center pb-2">
         {/* Botones de navegación agrupados a la izquierda (bloqueados durante sesión de pomodoro) */}
         <div className="flex items-center gap-2 sm:gap-2.5">
           <button
             onClick={() => {
-              if (!isTimerActive) {
-                logFrontendAction("OPEN_METRICS", "ui");
-                setShowMetrics(true);
-              }
+              if (!isLocked) setShowMetrics(true);
             }}
-            disabled={isTimerActive}
+            disabled={isLocked}
             className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
-              isTimerActive
+              isLocked
                 ? "opacity-40 cursor-not-allowed text-zinc-400 border-zinc-100"
                 : "cursor-pointer text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
             }`}
-            title={isTimerActive ? "Bloqueado mientras el bloque de pomodoro está en curso" : "Ver métricas de estudio"}
+            title={guest ? "Inicia sesión para ver tus métricas" : isTimerActive ? "Bloqueado mientras el bloque de pomodoro está en curso" : "Ver métricas de estudio"}
           >
             <ChartIcon className="w-4 h-4 text-zinc-600 shrink-0" />
             <span>Métricas</span>
           </button>
 
-          {isTimerActive ? (
+          {isLocked ? (
             <button
               disabled
               className="flex items-center gap-2 border border-zinc-100 px-3.5 py-1.5 text-xs sm:text-sm font-medium opacity-40 cursor-not-allowed text-zinc-400 rounded-none"
-              title="Bloqueado mientras el bloque de pomodoro está en curso"
+              title={guest ? "Inicia sesión para usar metas" : "Bloqueado mientras el bloque de pomodoro está en curso"}
             >
               <TargetIcon className="w-4 h-4 text-zinc-400 shrink-0" />
               <span>Metas</span>
@@ -166,10 +160,7 @@ function HomeContent() {
 
         <button
           onClick={() => {
-            if (!isTimerActive) {
-              logFrontendAction("OPEN_CONFIG", "ui");
-              setShowConfig(true);
-            }
+            if (!isTimerActive) setShowConfig(true);
           }}
           disabled={isTimerActive}
           className={`flex items-center gap-2 border border-zinc-200 px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors duration-75 rounded-none ${
@@ -184,11 +175,39 @@ function HomeContent() {
         </button>
       </header>
 
+      {(user || guest) && (
+        <div className="max-w-4xl mx-auto w-full flex justify-end items-center gap-2 text-xs text-zinc-500">
+          {user ? (
+            <>
+              <span className="truncate">{user.username}</span>
+              <button
+                type="button"
+                disabled={isTimerActive}
+                onClick={async () => {
+                  if (!(await logout())) setLoggedNotice("No se pudo cerrar la sesión. Inténtalo de nuevo.");
+                }}
+                className="underline enabled:hover:text-zinc-900 enabled:cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                title={isTimerActive ? "Termina o reinicia el bloque antes de salir" : "Cerrar sesión"}
+              >
+                Cerrar sesión
+              </button>
+            </>
+          ) : (
+            <span>
+              Sin cuenta: tu tiempo no se guarda.{" "}
+              <Link href="/login" className="underline text-zinc-700 hover:text-zinc-900">
+                Iniciar sesión
+              </Link>
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Main Content Area */}
       <section className="flex-grow flex flex-col items-center justify-center w-full my-8 max-w-4xl mx-auto">
         {metasError && (
           <div role="alert" className="mb-4 border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-900 max-w-xl text-center">
-            <strong>Conexión con API / Google Sheets pendiente:</strong> {metasError}
+            <strong>No se pudieron cargar tus datos:</strong> {metasError}
           </div>
         )}
         {/* Indicador de Meta Vinculada o Selector rápido */}
@@ -210,7 +229,6 @@ function HomeContent() {
             ) : (
               <Link
                 href="/"
-                onClick={() => logFrontendAction("UNLINK_GOAL", `goal:${activeGoal.id}`, { name: activeGoal.name })}
                 className="text-[11px] font-medium text-zinc-500 hover:text-zinc-900 ml-1 transition-colors duration-75"
                 title="Desvincular meta para esta sesión"
               >
@@ -227,7 +245,6 @@ function HomeContent() {
                 disabled={isTimerActive}
                 onChange={(e) => {
                   if (e.target.value) {
-                    logFrontendAction("SELECT_GOAL", `goal:${e.target.value}`);
                     router.push(`/?meta=${e.target.value}`);
                   }
                 }}
@@ -291,7 +308,6 @@ function HomeContent() {
         {/* Notificación flotante de tiempo registrado */}
         {loggedNotice && (
           <div className="mb-6 bg-zinc-900 text-white px-4 py-2 text-xs font-medium flex items-center gap-2 border border-zinc-800">
-            <span>✓</span>
             <span>{loggedNotice}</span>
           </div>
         )}
@@ -301,7 +317,9 @@ function HomeContent() {
           breakTime={breakTime}
           cycles={effectiveCycles}
           onActiveChange={handleActiveChange}
-          onStudyCompleted={handleStudyCompleted}
+          onBlockEnd={handleBlockEnd}
+          onRestoreGoal={handleRestoreGoal}
+          canSave={Boolean(user)}
           activeGoal={activeGoal}
         />
       </section>
