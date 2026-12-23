@@ -21,7 +21,7 @@ Aplicación web de gestión de tiempo basada en la técnica **Pomodoro**, con cu
 ## 2. Instalación
 
 ### Requisitos previos
-- **Node.js** 20.12 o superior y **npm**
+- **Node.js** 22.9 o superior y **npm**
 
 ### Pasos
 
@@ -47,6 +47,7 @@ Aplicación web de gestión de tiempo basada en la técnica **Pomodoro**, con cu
 |---|---|
 | `npm run db:dev` | PostgreSQL local para desarrollo |
 | `npm run db:migrate` | Aplica las migraciones pendientes en `DATABASE_URL` |
+| `npm run db:seed-demo` | Crea o restablece la cuenta `prueba` con historial ficticio y muestra su contraseña |
 | `npm test` | Compila y prueba la API con una base temporal |
 | `npm run lint` | Revisa el código |
 
@@ -55,7 +56,8 @@ Aplicación web de gestión de tiempo basada en la técnica **Pomodoro**, con cu
 1. Crear una base PostgreSQL 15 o superior (por ejemplo, en Neon) y copiar su cadena de conexión.
 2. Aplicar las migraciones: `DATABASE_URL="..." npm run db:migrate`. Repetirlo cuando haya archivos nuevos en `db/migrations/`.
 3. Definir `DATABASE_URL` como variable secreta en el hosting (por ejemplo, Vercel). Debe servirse por HTTPS: en producción la cookie de sesión es `Secure`.
-4. Respaldar periódicamente con `pg_dump` y guardar la copia cifrada **fuera del repositorio**.
+4. Opcional: `DATABASE_URL="..." DEMO_PASSWORD="..." npm run db:seed-demo` crea la cuenta `prueba`. Sin `DEMO_PASSWORD` genera una contraseña nueva cada vez. Conviene repetirlo antes de una presentación, porque las fechas son relativas al día en que se ejecuta.
+5. Respaldar periódicamente con `pg_dump` y guardar la copia cifrada **fuera del repositorio**.
 
 El límite de intentos por IP confía en la cabecera `x-forwarded-for`, que Vercel controla. Con otro hosting hay que revisar `clientIp()` en `src/lib/auth.js`.
 

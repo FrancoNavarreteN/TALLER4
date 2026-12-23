@@ -1,6 +1,6 @@
 // Prueba la API real (`next start`) contra un PostgreSQL temporal.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -257,4 +257,24 @@ test("deshacer borra solo lo manual y eliminar una meta conserva sus horas", asy
   await user.call("DELETE", `/api/goals/${goal.id}`);
   logs = (await user.call("GET", "/api/goals")).data.logs;
   assert.deepEqual([logs.length, logs[0].goalId, logs[0].seconds], [1, "general", 1200]);
+});
+
+test("la cuenta prueba: no se puede registrar y su seed es repetible y aislado", async () => {
+  assert.equal((await browser().call("POST", "/api/auth/registro", { username: "Prueba", password: PASSWORD })).status, 409);
+  const others = () => db.query(`SELECT count(*)::int AS n, sum(focused_seconds)::int AS total FROM focus_sessions
+    WHERE user_id NOT IN (SELECT id FROM users WHERE username = 'prueba')`).then((r) => r.rows[0]);
+  const before = await others();
+  const seed = () => execFileSync(process.execPath, ["db/seed-demo.mjs"], {
+    env: { ...process.env, DATABASE_URL, DEMO_PASSWORD: PASSWORD }, stdio: "pipe" });
+  const demo = browser();
+  const totals = [];
+  for (let i = 0; i < 2; i++) {
+    seed();
+    assert.equal((await demo.call("POST", "/api/auth/login", { username: "prueba", password: PASSWORD })).status, 200);
+    const { data } = await demo.call("GET", "/api/goals");
+    totals.push([data.goals.length, data.completedCount, data.logs.reduce((sum, l) => sum + l.seconds, 0)]);
+  }
+  assert.deepEqual(totals[0], totals[1]);
+  assert.ok(totals[0][1] > 100);
+  assert.deepEqual(await others(), before);
 });
