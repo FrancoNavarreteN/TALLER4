@@ -1,157 +1,183 @@
 # Pomodoro Tracker
 
-## Descripción general
+Aplicación web de gestión de tiempo y productividad basada en la técnica **Pomodoro**, con seguimiento de metas de estudio, métricas visuales de actividad y persistencia + auditoría de acciones (**LOG**) en **Google Spreadsheets** a través de una API interna desarrollada con **Next.js (App Router)**.
 
-Pomodoro Tracker es una aplicación web pensada para ayudar no solo a estudiantes, sino que a cualquier persona que desee organizar su tiempo, tanto de estudio como de trabajo, mediante la técnica Pomodoro: alternar periodos de concentración con pausas breves.
+---
 
-Usar el cronómetro del teléfono para estudiar termina resultando tedioso. Te obliga a revisar y controlar manualmente cada intervalo de tiempo, provocando distracciones. Sumando el echo de que sin un registro de actividad no se puede medir el progreso hacia una meta/objetivo diaria/o. Pomodoro Tracker busca simplificar ese proceso y fomentar un hábito constante/diario: el usuario pueda ser capaz de manejar su tiempo a conveniencia, organizar objetivos y consultar su progreso.
+## 1. Descripción general / presentación
 
-La aplicación permite utilizar un temporizador con ciclos de estudio y descanso, recibir avisos sonoros al cambiar de fase, configurar la duración de los intervalos y consultar una vista de métricas. El proyecto también contempla objetivos, registro de sesiones y vinculación con servicios de música como Spotify o Apple Music.
+**Pomodoro Tracker** ayuda a estudiantes y profesionales a organizar sus bloques de concentración, vincular sesiones a metas concretas y visualizar su progreso diario, semanal y anual.
 
-> **Estado actual:** el temporizador y su configuración funcionan en el navegador. La configuración se mantiene mientras la página está abierta; todavía no se persiste. La vista de métricas muestra datos de ejemplo y no está conectada a sesiones reales. Las cuentas de usuario, las metas, la persistencia, el historial de sesiones y la conexión a servicios de música aún no están implementados. Los puntos no implementados estarán señalados respectivamente.
+### Objetivos principales
+- Gestionar ciclos configurables de **estudio**, **descanso corto** y **descanso largo**.
+- Crear, editar y eliminar **metas de estudio** con límite realista de horas (`0.5 h` a `1.000 h`) y registro diario (máximo `24 h` por día).
+- Realizar un **ajuste inteligente** automático cuando a una meta le queda menos tiempo que el bloque configurado.
+- Registrar las sesiones sin meta vinculada (o de metas eliminadas) bajo **Estudio general** para no perder historial.
+- Visualizar métricas de las últimas 2 semanas y un **mapa de calor anual (52 semanas)** estilo GitHub.
+- Mantener un **LOG de auditoría** de todas las acciones relevantes del usuario en Google Spreadsheets a través de la API interna.
 
+---
 
-**Capturas de pantalla:** PENDIENTE
+## 2. Instalación
 
-<details>
-<summary><strong>Instalación</strong></summary>
+### Requisitos previos
+- **Node.js** 18+ y **npm**
+- Una cuenta de **Google Cloud** con la **Google Sheets API** habilitada y una **Service Account** con su clave privada en formato JSON
+- Una hoja de cálculo en **Google Sheets** compartida como **Editor** con el `client_email` de la Service Account
 
-## Instalación
+### Pasos
 
-### Requisitos
+1. **Clonar el repositorio:**
+   ```bash
+   git clone <url-del-repositorio>
+   cd "Pomodoro Tracker"
+   ```
 
-- Node.js 26.12.1 y npm 11.20.0
+2. **Instalar dependencias:**
+   ```bash
+   npm install
+   ```
 
-### Ejecución local
+3. **Configurar variables de entorno:**
+   Crea un archivo `.env.local` en la raíz del proyecto (puedes guiarte por `.env.example`):
+   ```env
+   GOOGLE_SPREADSHEET_ID=tu_id_de_la_hoja
+   GOOGLE_SERVICE_ACCOUNT_EMAIL=tu-cuenta@tu-proyecto.iam.gserviceaccount.com
+   GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+   ```
+   - `GOOGLE_SPREADSHEET_ID`: se obtiene de la URL de Google Sheets entre `/d/` y `/edit`.
+   - `GOOGLE_SERVICE_ACCOUNT_EMAIL` y `GOOGLE_PRIVATE_KEY`: corresponden a `client_email` y `private_key` del archivo JSON descargado de Google Cloud.
 
-1. Clonar el repositorio y entrar en la carpeta del proyecto:
+4. **Ejecutar en desarrollo:**
+   ```bash
+   npm run dev
+   ```
+   Abre [http://localhost:3000](http://localhost:3000). Al conectarse por primera vez, la API creará automáticamente en el Spreadsheet las 4 pestañas necesarias: `goals`, `study_logs`, `config` y `action_logs`.
 
-	```bash
-	git clone https://github.com/FrancoNavarreteN/TALLER4.git
-	cd TALLER4
-	```
+5. **Compilar para producción (opcional):**
+   ```bash
+   npm run build
+   npm start
+   ```
 
-2. Instalar dependencias:
+---
 
-	```bash
-	npm install
-	```
+## 3. Arquitectura del sistema
 
-3. Iniciar el servidor de desarrollo:
-
-	```bash
-	npm run dev
-	```
-
-4. Abrir [http://localhost:3000](http://localhost:3000).
-
-</details>
-
-<details>
-<summary><strong>Arquitectura del sistema</strong></summary>
-
-## Arquitectura del sistema
-
-La aplicación está desarrollada con Next.js App Router, React y JavaScript. La página principal mantiene la configuración y el estado del temporizador en React; estos valores se restablecen al recargar. Los avisos sonoros se generan en el navegador con Web Audio API. La página de metas y la vista de métricas comparten el estado administrado por `useMetas`; las metas y los registros manuales de horas se persisten en `localStorage` bajo la clave `pomodoro.metas.v1`. La API no participa en esos flujos: solo está implementado el endpoint de demostración `GET /api/hello`.
+El sistema separa completamente la capa de presentación (**Frontend**) de la capa de datos (**Backend / API interna**). El frontend nunca se comunica directamente con Google Sheets; todas las lecturas, escrituras y logs pasan por los Route Handlers de Next.js en `src/app/api/`.
 
 ```mermaid
 flowchart LR
-	 U[Usuario] --> APP[Frontend Next.js y React]
-	 APP --> TIMER[Temporizador y configuración]
-	 APP --> METRICS[Métricas]
-	 APP --> API[Route Handler: GET /api/hello]
-	 APP -. APIs propuestas en la bitácora, no implementadas .-> BE[Login, usuarios, metas y sesiones]
-	 BE -. modelo propuesto, sin persistencia .-> DB[(Base de datos pendiente)]
-	 APP -. integración propuesta .-> EXT[Spotify / Apple Music]
+    U["Usuario (Navegador)"] --> FE["Frontend Next.js (Client Components)\n/, /metas, PomodorTimer, MetricsSidebar, ConfigSidebar"]
+    FE -->|"fetch() HTTP/JSON"| API["API Interna Next.js (Route Handlers)\n/api/goals, /api/goals/[id], /api/study-logs,\n/api/config, /api/logs"]
+    API --> SVC["Capa de Servicio Server-Side\nsrc/lib/sheets.js (googleapis)"]
+    SVC -->|"Google Sheets API v4 (JWT)"| GS[("Google Spreadsheets\nPestañas: goals | study_logs | config | action_logs")]
 ```
 
-### Diseño registrado en la bitácora (pendiente de implementación)
+### Estructura principal
+- `src/app/page.js`: vista principal del temporizador, selector de meta y acceso a paneles laterales.
+- `src/app/metas/page.js`: gestión completa de metas (creación, filtros por estado, listado).
+- `src/components/`: componentes de interfaz (`PomodoroTimer.js`, `ConfigSidebar.js`, `MetricsSidebar.js`, `MetaCard.js`, `StudyHeatmap.js`).
+- `src/lib/metas.js`: hook `useMetas()` y utilidades de fechas/horas sincronizadas con la API interna.
+- `src/lib/logger.js`: helper `logFrontendAction()` para enviar eventos del frontend a `POST /api/logs`.
+- `src/lib/sheets.js`: cliente autenticado de Google Sheets API v4 (solo servidor).
+- `src/app/api/`: endpoints REST de la API interna.
 
-Se propone un backend con servicios de autenticación, metas y sesiones. El modelo de datos conceptual considera:
+---
 
-- **Usuario:** `id` entero autoincremental (clave primaria), `email` único y `password`.
-- **Goal (meta):** `id` entero autoincremental (clave primaria), `userId`, `name`, `goalHours`, `created`, `deadline` y `state`.
-- **Session (sesión):** `id` entero autoincremental (clave primaria), `userId`, `goalId`, `roundCount`, `roundMinutes`, `breakMinutes` y `date`.
+## 4. API interna
 
-Aún no se define un motor de base de datos; por ello, el backend, la autenticación y la persistencia en servidor permanecen pendientes. El almacenamiento actualmente implementado para metas y registros es local al navegador. También se plantea como idea vincular la aplicación con Spotify o Apple Music para la música de ambiente; no existe una integración funcional.
-</details>
+Todos los endpoints retornan y aceptan `application/json`. En caso de error responden con un objeto `{ "error": "mensaje descriptivo" }` y el código HTTP correspondiente (`400`, `404` o `500`).
 
-<details>
-<summary><strong>API</strong></summary>
-
-## API
-
-### `GET /api/hello`
-
-Endpoint interno de demostración. No requiere autenticación ni cuerpo de solicitud.
-
-**Parámetros de consulta**
-
-| Parámetro | Tipo | Obligatorio | Descripción |
-|---|---|---:|---|
-| `name` | String | No | Nombre del saludo. Si se omite o está vacío, se utiliza `Invitado`. |
-
-**Ejemplo**
-
-```http
-GET /api/hello?name=Ana
-```
-
-**Respuesta `200 OK`**
-
-```json
-{
-  "status": "success",
-  "message": "¡Hola, Ana! Tu endpoint en Next.js está funcionando correctamente.",
-  "router": "App Router (Next.js)",
-  "language": "JavaScript",
-  "timestamp": "<fecha y hora ISO 8601>",
-  "details": {
-	 "location": "src/app/api/hello/route.js",
-	 "method": "GET",
-	 "environment": "<entorno de Next.js>"
+### `GET /api/goals`
+Obtiene todas las metas y todos los registros de horas de estudio.
+- **Parámetros:** ninguno.
+- **Salida (`200`):**
+  ```json
+  {
+    "goals": [{ "id": "173...", "name": "Taller 4", "goalHours": 20, "created": "...", "deadline": "2026-12-30" }],
+    "logs": [{ "id": "173...", "goalId": "173...", "date": "2026-12-18", "hours": 0.5 }]
   }
-}
-```
+  ```
 
-### Endpoints propuestos en la bitácora (no implementados)
+### `POST /api/goals`
+Crea una nueva meta y registra el evento `CREATE_GOAL` en `action_logs`.
+- **Body:**
+  ```json
+  { "name": "Cálculo II", "goalHours": 40, "deadline": "2026-12-31" }
+  ```
+  - `name` (string, obligatorio)
+  - `goalHours` (number, obligatorio, entre `0.5` y `1000`)
+  - `deadline` (string `YYYY-MM-DD` o `null`, opcional)
+- **Salida (`201`):** `{ "goal": { ... } }`
 
-Las rutas siguientes documentan el diseño registrado durante el proyecto. No están aún disponibles en la aplicación actual y sus respuestas son una propuesta, no una API desplegada.
+### `PATCH /api/goals/[id]`
+Actualiza una meta existente y registra `UPDATE_GOAL` en `action_logs`.
+- **Parámetro de ruta:** `id` (ID de la meta).
+- **Body:** `{ "name"?, "goalHours"?, "deadline"? }`
+- **Salida (`200`):** `{ "goal": { ... } }` (`404` si no existe).
 
-#### `POST /api/login`
+### `DELETE /api/goals/[id]`
+Elimina la meta, reasigna sus registros de estudio históricos a `"general"` para no perder métricas y registra `DELETE_GOAL`.
+- **Parámetro de ruta:** `id` (ID de la meta).
+- **Salida (`200`):** `{ "ok": true }` (`404` si no existe).
 
-Iniciar sesión con las credenciales enviadas en el cuerpo:
+### `POST /api/study-logs`
+Registra horas de estudio para una meta (o `"general"`) respetando el límite físico de `24 h` por día. Registra `LOG_STUDY_HOURS`.
+- **Body:**
+  ```json
+  { "goalId": "173...", "hours": 0.5, "date": "2026-12-18" }
+  ```
+- **Salida (`201`):** `{ "ok": true, "addedHours": 0.5 }`
 
-```json
-{
-  "email": "ana@example.com",
-  "password": "contraseña"
-}
-```
+### `DELETE /api/study-logs`
+Deshace los registros de estudio de una meta en una fecha puntual y registra `UNDO_STUDY_HOURS`.
+- **Query params:** `goalId` (obligatorio), `date` (`YYYY-MM-DD`, opcional, por defecto hoy).
+- **Salida (`200`):** `{ "ok": true }`
 
-La bitácora propone una respuesta `200` con `{ "id": 1, "email": "ana@example.com" }` y errores `400` o `401` con `{ "error": "..." }`.
+### `GET /api/config`
+Obtiene la configuración actual del temporizador.
+- **Salida (`200`):** `{ "studyTime": 25, "breakTime": 5, "cycles": 4 }`
 
-#### `POST /api/log`
+### `PUT /api/config`
+Actualiza la configuración del temporizador (con rangos seguros: estudio `1-180`, descanso `1-60`, ciclos `1-12`) y registra `UPDATE_CONFIG`.
+- **Body:** `{ "studyTime"?, "breakTime"?, "cycles"? }`
+- **Salida (`200`):** `{ "studyTime": 25, "breakTime": 5, "cycles": 4 }`
 
-La bitácora anota esta ruta como `POST`, con `email` y `password` en el cuerpo, respuesta `201` con `{ "id": 1, "email": "ana@example.com" }` y errores `400` o `409`. No especifica con más detalle el propósito de esta ruta.
+### `GET /api/logs`
+Consulta los registros recientes del LOG de auditoría (`action_logs`).
+- **Query params:** `limit` (opcional, entre `1` y `200`, por defecto `50`).
+- **Salida (`200`):**
+  ```json
+  {
+    "logs": [{ "id": "...", "timestamp": "...", "action": "TIMER_START", "entity": "timer", "details": "..." }]
+  }
+  ```
 
-#### `GET /api/goals` y `POST /api/goals`
+### `POST /api/logs`
+Registra una acción del frontend en la pestaña `action_logs` de Google Sheets.
+- **Body:**
+  ```json
+  { "action": "TIMER_START", "entity": "timer", "details": { "mode": "Estudio" } }
+  ```
+  - `action` (string, obligatorio)
+  - `entity` (string, opcional, por defecto `"app"`)
+  - `details` (string u object, opcional)
+- **Salida (`201`):** `{ "log": { ... } }`
 
-- `GET` recibe `userId` como parámetro de consulta y propone devolver `goals`, una lista con `id`, `name`, `goalHours`, `created`, `deadline`, `state` y `doneHours`.
-- `POST` recibe `name`, `goalHours` y `deadline`; propone devolver `id`, `created` y `state`.
+---
 
-#### `GET /api/sessions` y `POST /api/sessions`
+## 5. Manual de usuario
 
-- `GET` recibe `userId` como parámetro de consulta y propone devolver `sessions`, con `id`, `goalId`, `roundCount`, `roundMinutes`, `breakMinutes` y `date`.
-- `POST` recibe `goalId`, `roundCount`, `roundMinutes` y `breakMinutes`; propone devolver `id` y `date`.
-
-</details>
-
-<details>
-<summary><strong>Manual de usuario</strong></summary>
-
-## Manual de usuario
-
-TODO
-
-</details>
+1. **Configurar el temporizador:**
+   Haz clic en **Configuración** (arriba a la derecha) para elegir el tiempo de estudio, el descanso y la cantidad de ciclos por sesión mediante botones rápidos o ajuste manual.
+2. **Crear metas de estudio:**
+   Haz clic en **Metas** para abrir `/metas`. Completa el nombre, las horas objetivo (`0.5 h` a `1.000 h`) y una fecha límite opcional. Desde cada tarjeta puedes **Editar**, **+ Registrar** horas manualmente (máximo `24 h` por día), **Deshacer hoy**, **Eliminar** o pulsar **Comenzar sesión**.
+3. **Vincular una meta al Pomodoro:**
+   En la pantalla principal puedes elegir una meta activa en el desplegable superior (o entrar desde **Comenzar sesión** en `/metas`). Si a la meta le quedan menos minutos que tu bloque actual, el sistema ajustará el temporizador automáticamente para completarla exacta.
+4. **Usar el temporizador:**
+   - Pulsa **Comenzar** para iniciar el bloque. Mientras el bloque esté en curso o pausado, los botones **Métricas**, **Metas** y **Configuración** se bloquean para evitar errores.
+   - Puedes **Pausar**, **Reanudar**, **Saltar** fase o **Reiniciar** (si llevas más de 2 minutos con una meta vinculada, te ofrecerá guardar el tiempo parcial).
+   - Al completar todos los ciclos, podrás tomar un **descanso largo** o **finalizar sesión**.
+5. **Revisar métricas:**
+   Pulsa **Métricas** (arriba a la izquierda) para ver el total acumulado, el gráfico de barras apiladas de las últimas 2 semanas y el mapa de calor anual de 52 semanas.
