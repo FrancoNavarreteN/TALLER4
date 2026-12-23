@@ -4,23 +4,32 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { formatHours, dayKey } from "../lib/metas";
 
 // Escala de intensidad de rojos estilo GitHub
-function getHeatmapColorClass(hours, isFuture) {
+function getHeatmapColorClass(hours, isFuture, darkMode) {
   if (isFuture) {
-    return "border border-dashed border-zinc-200 bg-zinc-50/40 cursor-default";
+    return darkMode
+      ? "border border-dashed border-zinc-700 bg-zinc-900/40 cursor-default"
+      : "border border-dashed border-zinc-200 bg-zinc-50/40 cursor-default";
   }
+
   if (!hours || hours <= 0) {
-    return "bg-zinc-100 border border-zinc-200/80 hover:border-zinc-400";
+    return darkMode
+      ? "bg-zinc-800 border border-zinc-700 hover:border-zinc-500"
+      : "bg-zinc-100 border border-zinc-200/80 hover:border-zinc-400";
   }
+
   if (hours <= 1.0) {
-    return "bg-[#fecaca] border border-[#fca5a5] hover:border-[#f87171]"; // Nivel 1 (≤ 1h)
+    return "bg-[#fecaca] border border-[#fca5a5] hover:border-[#f87171]";
   }
+
   if (hours <= 2.5) {
-    return "bg-[#f87171] border border-[#ef4444] hover:border-[#dc2626]"; // Nivel 2 (≤ 2.5h)
+    return "bg-[#f87171] border border-[#ef4444] hover:border-[#dc2626]";
   }
+
   if (hours <= 4.0) {
-    return "bg-[#dc2626] border border-[#b91c1c] hover:border-[#991b1b]"; // Nivel 3 (≤ 4h)
+    return "bg-[#dc2626] border border-[#b91c1c] hover:border-[#991b1b]";
   }
-  return "bg-[#991b1b] border border-[#7f1d1d] hover:border-[#450a0a]"; // Nivel 4 (> 4h)
+
+  return "bg-[#991b1b] border border-[#7f1d1d] hover:border-[#450a0a]";
 }
 
 function formatDateFull(date) {
@@ -42,7 +51,7 @@ function formatDateFull(date) {
  * @param {Record<string, string>} [props.colorOf={}] Mapa de colores hexadecimales por `goal.id`.
  * @returns {JSX.Element} Visualización del mapa de calor anual.
  */
-export default function StudyHeatmap({ goals = [], colorOf = {} }) {
+export default function StudyHeatmap({ goals = [], colorOf = {}, darkMode }) {
   const [hoveredCell, setHoveredCell] = useState(null);
   const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
   const [scale, setScale] = useState(1);
@@ -156,17 +165,21 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
   }, [today, todayKey, activityByDay]);
 
   return (
-    <div className="border border-zinc-200 bg-zinc-50/40 p-4 sm:p-5 flex flex-col gap-4 font-mono relative">
+    <div className={`border p-4 sm:p-5 flex flex-col gap-4 font-mono relative ${darkMode
+        ? "border-zinc-700 bg-zinc-900"
+        : "border-zinc-200 bg-zinc-50/40"
+      }`}>
       {/* Cabecera del Mapa de Calor Anual */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">
+      <div className={`flex flex-wrap items-center justify-between gap-3 border-b pb-3 ${darkMode ? "border-zinc-700" : "border-zinc-200"
+        }`}>
         <div className="flex flex-col">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 bg-[#dc2626]"></span>
-            <span className="text-xs font-semibold text-zinc-900">
+            <span className={`text-xs font-semibold ${darkMode ? "text-zinc-100" : "text-zinc-900"}`}>
               {formatHours(yearData.totalHours)} de estudio en el último año
             </span>
           </div>
-          <span className="text-[11px] text-zinc-500 mt-0.5">
+          <span className={`text-[11px] mt-0.5 ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>
             {yearData.activeDays} días de actividad registrados (52 semanas)
           </span>
         </div>
@@ -174,15 +187,15 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
 
       {/* Matriz Anual de 52 semanas tipo GitHub - Responsive sin scroll */}
       <div className="pb-1" ref={containerRef}>
-        <div 
-          className="inline-flex flex-col gap-1" 
-          style={{ 
+        <div
+          className="inline-flex flex-col gap-1"
+          style={{
             transformOrigin: 'top left',
             transform: `scale(${scale})`,
           }}
         >
           {/* Eje de meses arriba */}
-          <div className="flex text-[10px] text-zinc-500 h-4 pl-8 relative">
+          <div className={`flex text-[10px] h-4 pl-8 relative ${darkMode ? "text-zinc-400" : "text-zinc-500"}`}>
             {yearData.monthLabels.map((m, idx) => (
               <span
                 key={idx}
@@ -196,7 +209,7 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
 
           {/* Matriz con etiquetas de día a la izquierda (Lun, Mié, Vie) */}
           <div className="flex items-start gap-2">
-            <div className="flex flex-col gap-[2.5px] text-[10px] text-zinc-400 select-none pr-1">
+            <div className={`flex flex-col gap-[2.5px] text-[10px] select-none pr-1 ${darkMode ? "text-zinc-500" : "text-zinc-400"}`}>
               {["Lun", "", "Mié", "", "Vie", "", ""].map((dName, idx) => (
                 <span key={idx} className="h-[11px] flex items-center justify-end leading-none">
                   {dName}
@@ -209,7 +222,7 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
               {yearData.weeks.map((week, wIdx) => (
                 <div key={wIdx} className="flex flex-col gap-[2.5px]">
                   {week.map((day) => {
-                    const colorClass = getHeatmapColorClass(day.hours, day.isFuture);
+                    const colorClass = getHeatmapColorClass(day.hours, day.isFuture, darkMode);
                     return (
                       <div
                         key={day.key}
@@ -236,11 +249,15 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
               {/* Tooltip flotante posicionado absolutamente */}
               {hoveredCell && (
                 <div
-                  className="absolute bg-white text-zinc-900 p-2.5 text-xs shadow-md z-20 border border-zinc-200 pointer-events-none transform -translate-x-1/2"
+                  className={`absolute p-2.5 text-xs shadow-md z-20 border pointer-events-none transform -translate-x-1/2 ${darkMode
+                      ? "bg-zinc-800 text-zinc-100 border-zinc-700"
+                      : "bg-white text-zinc-900 border-zinc-200"
+                    }`}
                   style={{ left: `${tooltipPosition.x}px`, top: `${tooltipPosition.y}px` }}
                 >
-                  <div className="flex justify-between items-baseline gap-4 border-b border-zinc-100 pb-1">
-                    <span className="font-semibold text-zinc-900">
+                  <div className={`flex justify-between items-baseline gap-4 border-b pb-1 ${darkMode ? "border-zinc-700" : "border-zinc-100"
+                    }`}>
+                    <span className={`font-semibold ${darkMode ? "text-zinc-100" : "text-zinc-900"}`}>
                       {formatDateFull(hoveredCell.date)}
                     </span>
                     <span className="font-mono text-[#dc2626] font-semibold">
@@ -257,16 +274,16 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
                               className="w-1.5 h-1.5 shrink-0"
                               style={{ backgroundColor: sub.color }}
                             />
-                            <span className="truncate text-zinc-600">{sub.name}</span>
+                            <span className={`truncate ${darkMode ? "text-zinc-300" : "text-zinc-600"}`}>{sub.name}</span>
                           </div>
-                          <span className="font-mono text-zinc-900 font-medium shrink-0">
+                          <span className={`font-mono font-medium shrink-0 ${darkMode ? "text-zinc-100" : "text-zinc-900"}`}>
                             {formatHours(sub.hours)}
                           </span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[11px] text-zinc-400">Sin horas registradas este día</p>
+                      <p className={`text-[11px] ${darkMode ? "text-zinc-400" : "text-zinc-400"}`}>Sin horas registradas este día</p>
                   )}
                 </div>
               )}
@@ -276,11 +293,15 @@ export default function StudyHeatmap({ goals = [], colorOf = {} }) {
       </div>
 
       {/* Leyenda en escala de rojos tipo GitHub */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200 text-[11px] text-zinc-500 font-mono">
+      <div className={`flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-[11px] font-mono ${darkMode
+          ? "border-zinc-700 text-zinc-400"
+          : "border-zinc-200 text-zinc-500"
+        }`}>
         <span>Constancia anual</span>
         <div className="flex items-center gap-1.5">
           <span>Menos</span>
-          <span className="w-2.5 h-2.5 bg-zinc-100 border border-zinc-200/80" title="0 horas" />
+          <span className={`w-2.5 h-2.5 border ${darkMode ? "bg-zinc-800 border-zinc-700" : "bg-zinc-100 border-zinc-200/80"
+            }`} title="0 horas" />
           <span className="w-2.5 h-2.5 bg-[#fecaca] border border-[#fca5a5]" title="≤ 1 hora" />
           <span className="w-2.5 h-2.5 bg-[#f87171] border border-[#ef4444]" title="≤ 2.5 horas" />
           <span className="w-2.5 h-2.5 bg-[#dc2626] border border-[#b91c1c]" title="≤ 4 horas" />
