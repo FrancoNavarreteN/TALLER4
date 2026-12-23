@@ -12,11 +12,63 @@
   --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #09090b;
-    --foreground: #f4f4f5;
-  }
+/* Sin `inline`: así el modo noche puede cambiar estos valores */
+@theme {
+  /* Mapa de calor: relleno y borde de cada nivel */
+  --color-heat-1: #fecaca;
+  --color-heat-1-line: #fca5a5;
+  --color-heat-2: #f87171;
+  --color-heat-2-line: #ef4444;
+  --color-heat-3: #dc2626;
+  --color-heat-3-line: #b91c1c;
+  --color-heat-4: #991b1b;
+  --color-heat-4-line: #7f1d1d;
+}
+
+/* Modo noche: redefine la paleta, así las clases normales (bg-white, text-zinc-900...) sirven en ambos modos.
+   Un color nuevo que no esté aquí se verá igual de noche que de día. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0f0f11;
+  --foreground: #f4f4f5;
+  --color-white: #0f0f11;
+  --color-zinc-50: #18181b;
+  --color-zinc-100: #27272a;
+  --color-zinc-200: #323238;
+  --color-zinc-300: #52525b;
+  --color-zinc-400: #808089;
+  --color-zinc-500: #a1a1aa;
+  --color-zinc-600: #b4b4bd;
+  --color-zinc-700: #d4d4d8;
+  --color-zinc-800: #dcdce0;
+  --color-zinc-900: #f4f4f5;
+  --color-zinc-950: #ffffff;
+  --color-red-50: #2a1215;
+  --color-red-200: #7f1d1d;
+  --color-red-600: #f87171;
+  --color-amber-50: #261a08;
+  --color-amber-100: #3a270a;
+  --color-amber-300: #854d0e;
+  --color-amber-700: #fbbf24;
+  --color-amber-900: #fcd34d;
+  --color-blue-50: #101d33;
+  --color-blue-200: #1e40af;
+  --color-blue-700: #93c5fd;
+  --color-blue-800: #93c5fd;
+  --color-blue-900: #bfdbfe;
+  --color-blue-950: #dbeafe;
+  --color-emerald-50: #0b2219;
+  --color-emerald-200: #065f46;
+  --color-emerald-600: #34d399;
+  --color-emerald-800: #6ee7b7;
+  --color-heat-1: #4c1010;
+  --color-heat-1-line: #641717;
+  --color-heat-2: #8f1d1d;
+  --color-heat-2-line: #a82424;
+  --color-heat-3: #dc2626;
+  --color-heat-3-line: #ef4444;
+  --color-heat-4: #fca5a5;
+  --color-heat-4-line: #fecaca;
 }
 
 body {

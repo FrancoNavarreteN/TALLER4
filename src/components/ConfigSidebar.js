@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { isDark, setDark } from "../lib/cuenta";
 import { CloseIcon, MinusIcon, PlusIcon } from "./icons/Icons";
 
 /**
@@ -28,6 +29,7 @@ export default function ConfigSidebar({
   setCycles,
 }) {
   const [isClosing, setIsClosing] = useState(false);
+  const [dark, setDarkState] = useState(isDark);
 
   const handleClose = useCallback(() => {
     if (isClosing) return;
@@ -293,7 +295,36 @@ export default function ConfigSidebar({
             </div>
           </div>
 
-          {/* 4. Integración de Música */}
+          {/* 4. Apariencia */}
+          <div className="flex flex-col gap-2 pt-2 border-t border-zinc-200">
+            <h3 className="text-xs font-semibold text-zinc-700 tracking-wide font-mono">
+              Apariencia
+            </h3>
+            <div className="flex justify-between items-center border border-zinc-200 p-3 bg-zinc-50/50 rounded-none">
+              <span id="modo-noche" className="text-xs font-medium text-zinc-800">
+                Modo noche
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={dark}
+                aria-labelledby="modo-noche"
+                onClick={() => {
+                  setDark(!dark);
+                  setDarkState(!dark);
+                }}
+                className={`border px-3 py-1.5 text-xs font-medium transition-colors duration-75 cursor-pointer rounded-none ${
+                  dark
+                    ? "bg-zinc-900 text-white border-zinc-900"
+                    : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                }`}
+              >
+                {dark ? "Activado" : "Desactivado"}
+              </button>
+            </div>
+          </div>
+
+          {/* 5. Integración de Música */}
           <div className="flex flex-col gap-2 pt-2 border-t border-zinc-200">
             <h3 className="text-xs font-semibold text-zinc-700 tracking-wide font-mono">
               Música
