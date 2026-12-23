@@ -31,18 +31,18 @@ export default function TagInput({ value, onChange, suggestions = [], placeholde
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-2 border-2 border-black rounded-xl px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-2 border-zinc-900 rounded-xl px-3 py-2">
         {value.map((tag) => (
           <span
             key={tag}
-            className="flex items-center gap-1 border-2 border-black rounded-full pl-3 pr-1 text-sm font-semibold"
+            className="flex items-center gap-1 border-2 border-zinc-900 rounded-full pl-3 pr-1 text-sm font-semibold"
           >
             {tag}
             <button
               type="button"
               onClick={() => remove(tag)}
               aria-label={`Quitar etiqueta ${tag}`}
-              className="w-6 h-6 rounded-full flex items-center justify-center leading-none cursor-pointer hover:bg-black hover:text-white transition-colors"
+              className="w-6 h-6 rounded-full flex items-center justify-center leading-none cursor-pointer hover:bg-zinc-900 hover:text-white transition-colors"
             >
               ×
             </button>
@@ -67,7 +67,7 @@ export default function TagInput({ value, onChange, suggestions = [], placeholde
           ))}
         </datalist>
       </div>
-      <p className="text-xs text-gray-600">
+      <p className="text-xs text-zinc-600">
         {full
           ? `Llegaste al máximo de ${MAX_TAGS} etiquetas.`
           : "Escribe y presiona Enter o coma para agregar (opcional)."}
